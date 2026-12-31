@@ -2,17 +2,18 @@
 // The Warded Man: Sharak Ka — Constants & Data
 // ============================================================
 
+import type { CampaignEffect } from './campaign-types';
 import type {
   LocationId, MapPosition, TerrainType, WardType, WardCombo, TripleWardCombo, DemonType,
   DemonSurgeType, ResourceType, HeroId, SongType, Consumable,
-  WardLinkProfile, MeshTier,
+  WardLinkProfile, MeshTier, Difficulty,
 } from './types';
 
 // --- Map ---
 
 export const LOCATIONS: { id: LocationId; name: string; position: MapPosition; terrain: TerrainType; primaryResource: ResourceType; secondaryFoodTurn: 'odd' | 'even' | null; startPop: number }[] = [
-  { id: 'desert_spear', name: 'Desert Spear', position: 'north', terrain: 'desert', primaryResource: 'ink', secondaryFoodTurn: null, startPop: 6 },
-  { id: 'cutters_hollow', name: "Cutter's Hollow", position: 'west', terrain: 'forest', primaryResource: 'wood', secondaryFoodTurn: 'odd', startPop: 6 },
+  { id: 'desert_spear', name: 'Lance du Désert', position: 'north', terrain: 'desert', primaryResource: 'ink', secondaryFoodTurn: null, startPop: 6 },
+  { id: 'cutters_hollow', name: 'Le Creux du Coupeur', position: 'west', terrain: 'forest', primaryResource: 'wood', secondaryFoodTurn: 'odd', startPop: 6 },
   { id: 'lakton', name: 'Lakton', position: 'east', terrain: 'lake', primaryResource: 'food', secondaryFoodTurn: null, startPop: 5 },
   { id: 'miln', name: 'Fort Miln', position: 'south', terrain: 'mountain', primaryResource: 'ink', secondaryFoodTurn: 'even', startPop: 6 },
 ];
@@ -102,29 +103,49 @@ export const CHAPTER_WARD_AVAILABILITY: Record<number, WardType[]> = {
 export const CHAPTER_FIRE_CAN_KILL = 13;    // fire deals lethal damage from Act 4 (Anoch Sun)
 export const CHAPTER_TRIPLE_COMBOS = 13;    // triple combos unlock at Act 4+
 
-// Ward individual effects
+// --- Équilibrage (mesuré avec `npm run balance`) ---
+export const STONE_DEFENSE = 2;      // passif d'une rune de Pierre
+export const BULWARK_DEFENSE = 2;    // Rempart : défense ajoutée à chaque vague
+export const DAWN_POP_RECOVERY = 2;   // habitants soignés à l'aube dans chaque lieu debout
+export const MAX_WARD_POWER = 4;     // plafond du bonus de dégâts gagné en montant de niveau
+export const MAX_DEMONS_PER_WAVE = 16;
+export const MIND_DEMON_CHAPTER = 17; // chapitre (ou nuit) à partir duquel l'esprit attaque
+export const FINAL_BOSS_BONUS = 4;   // force ajoutée au démon de l'esprit de la dernière vague
+
+/** Défense permanente apportée par un combo tant que ses runes tiennent. */
+export const COMBO_PASSIVE_DEFENSE: Record<string, number> = {
+  Forteresse: 2, Sentinelle: 1, 'Révélation': 1, Permafrost: 1, 'Séisme': 1,
+  Cataclysme: 2, 'Bastion Éternel': 2,
+};
+
+/** Valeur moyenne d'une rune par vague, pour estimer la menace affichée le jour. */
+export const EXPECTED_WARD_VALUE: Record<WardType, number> = {
+  fire: 3, stone: 1, wind: 2, light: 1, bone: 1, frost: 4, impact: 3, mind: 1, unsight: 3,
+};
+
+// Effets des runes
 export const WARD_PASSIVES: Record<WardType, string> = {
-  fire: 'Deal 1 damage to all demons at this location each wave',
-  stone: '+1 defense at this location',
-  wind: 'Redirect 1 non-locked, non-Wind demon to adjacent location before combat',
-  light: 'Reveal exact demon types targeting this location (Threat Forecast upgrade)',
-  bone: 'Heal 1 Population at dawn (if below max)',
-  frost: 'Reduce 1 demon strength by 1 each wave',
-  impact: 'Knockback 1 non-locked demon to adjacent each wave',
-  mind: 'Block 1 direct mind demon damage to hero per wave',
-  unsight: '25% chance demons skip this location',
+  fire: 'Affaiblit les démons du lieu à chaque vague',
+  stone: '+2 défense',
+  wind: 'Repousse 1 démon vers un lieu voisin',
+  light: 'Révèle les démons du lieu',
+  bone: 'Soigne 1 habitant à l\'aube',
+  frost: 'Affaiblit le démon le plus fort (-1 force)',
+  impact: 'Repousse 1 démon, même un démon de vent',
+  mind: 'Bloque 1 attaque mentale contre le héros',
+  unsight: 'Une chance sur quatre d\'égarer 1 démon',
 };
 
 export const WARD_ACTIVES: Record<WardType, { name: string; effect: string }> = {
-  fire: { name: 'Blaze', effect: 'Deal 3 damage to 1 demon at this location' },
-  stone: { name: 'Bulwark', effect: 'This location takes 0 demon damage this wave' },
-  wind: { name: 'Gale', effect: 'Redirect up to 3 non-locked, non-boss, non-Wind demons' },
-  light: { name: 'Flare', effect: 'Deal 1 damage to all demons here + rearrange 1 non-locked demon' },
-  bone: { name: 'Mend', effect: 'Heal 2 Population at this location (up to max)' },
-  frost: { name: 'Gel', effect: 'Freeze 1 demon (cannot attack this wave)' },
-  impact: { name: 'Fracas', effect: '2 damage to 1 demon + knockback to adjacent' },
-  mind: { name: 'Volonté', effect: 'Stun 1 mind demon for this wave' },
-  unsight: { name: 'Invisibilité', effect: 'This location is not targeted this wave' },
+  fire: { name: 'Brasier', effect: '-3 force au démon le plus fort (-2 avant les runes de combat)' },
+  stone: { name: 'Rempart', effect: '+2 défense à chaque vague' },
+  wind: { name: 'Bourrasque', effect: 'Repousse encore 1 démon' },
+  light: { name: 'Éclat', effect: '-1 force à tous les démons' },
+  bone: { name: 'Soin', effect: 'Soigne 1 habitant à chaque vague' },
+  frost: { name: 'Gel', effect: 'Fige le démon le plus fort : il n\'attaque pas' },
+  impact: { name: 'Fracas', effect: '-2 force au plus fort, puis le repousse' },
+  mind: { name: 'Volonté', effect: 'Étourdit le démon de l\'esprit, sinon +1 défense' },
+  unsight: { name: 'Voile', effect: '1 démon perd la trace du lieu' },
 };
 
 // --- Ward Combos (directional — order matters!) ---
@@ -136,75 +157,75 @@ export const WARD_ACTIVES: Record<WardType, { name: string; effect: string }> = 
 export const WARD_COMBOS: WardCombo[] = [
   // Wind combos (strong outgoing R=3)
   { name: 'Inferno', wards: ['wind', 'fire'], minBondStrength: 2, unlockedAtChapter: 3,
-    passiveEffect: 'Feu touche aussi le lieu adjacent', activeEffect: '2 dégâts à tous les démons ici + lieux adjacents', activeName: 'Tempête de Feu' },
+    passiveEffect: 'Le Feu touche aussi les lieux voisins', activeEffect: '-2 force à tous les démons, -1 chez les voisins', activeName: 'Tempête de Feu' },
   { name: 'Forteresse', wards: ['wind', 'stone'], minBondStrength: 2, unlockedAtChapter: 1,
-    passiveEffect: '+4 défense totale', activeEffect: '+5 défense cette vague + attire 1 démon de chaque lieu adjacent', activeName: 'Rempart' },
+    passiveEffect: '+2 défense', activeEffect: '+4 défense à chaque vague', activeName: 'Rempart' },
   { name: 'Tempête', wards: ['wind', 'light'], minBondStrength: 2, unlockedAtChapter: 4,
-    passiveEffect: 'Prévisualise les démons de la prochaine vague', activeEffect: 'Redistribue jusqu\'à 3 démons non-verrouillés entre lieux', activeName: 'Ouragan' },
+    passiveEffect: 'Révèle les démons du lieu', activeEffect: 'Repousse 2 démons', activeName: 'Ouragan' },
   { name: 'Renouveau', wards: ['wind', 'bone'], minBondStrength: 1, unlockedAtChapter: 6,
-    passiveEffect: 'Soigne 1 Pop quand un démon est redirigé', activeEffect: 'Soigne 1 Pop partout + redirige 2 démons', activeName: 'Restauration' },
+    passiveEffect: 'Soigne 1 habitant quand un démon est repoussé', activeEffect: 'Soigne 1 habitant partout, repousse 1 démon', activeName: 'Restauration' },
 
   // Stone combos (solid both sides L=2/R=2)
   { name: 'Magma', wards: ['stone', 'fire'], minBondStrength: 2, unlockedAtChapter: 3,
-    passiveEffect: 'Passif Feu +1 dégât (total 2)', activeEffect: '4 dégâts au plus fort + 3 défense cette vague', activeName: 'Éruption' },
+    passiveEffect: 'Feu +1 dégât', activeEffect: '-4 force au plus fort, +2 défense', activeName: 'Éruption' },
   { name: 'Sentinelle', wards: ['stone', 'light'], minBondStrength: 2, unlockedAtChapter: 4,
-    passiveEffect: '+2 défense + révèle les types d\'attaquants', activeEffect: '2 défense + 2 dégâts à tous les démons révélés', activeName: 'Jugement' },
+    passiveEffect: '+1 défense, révèle les démons', activeEffect: '+2 défense, -1 force aux démons révélés', activeName: 'Jugement' },
   { name: 'Sanctuaire', wards: ['stone', 'bone'], minBondStrength: 1, unlockedAtChapter: 6,
-    passiveEffect: 'Soigne 1 Pop par vague (pas seulement à l\'aube)', activeEffect: 'Soigne 3 Pop + +4 défense cette vague', activeName: 'Refuge' },
+    passiveEffect: 'Soigne 1 habitant à chaque vague', activeEffect: 'Soigne 2 habitants, +3 défense', activeName: 'Refuge' },
 
   // Light combos (balanced L=2/R=2)
   { name: 'Phare', wards: ['light', 'fire'], minBondStrength: 2, unlockedAtChapter: 4,
-    passiveEffect: 'Démons tués par Feu donnent +1 ressource', activeEffect: '3 dégâts + révèle tout à cette location', activeName: 'Éclat Solaire' },
+    passiveEffect: 'Chaque démon tué par le Feu rapporte 1 ressource', activeEffect: '-2 force à tous, révèle tout', activeName: 'Éclat Solaire' },
   { name: 'Révélation', wards: ['light', 'stone'], minBondStrength: 2, unlockedAtChapter: 4,
-    passiveEffect: '+2 défense + révèle les types', activeEffect: '2 défense + 2 dégâts aux démons révélés', activeName: 'Illumination' },
+    passiveEffect: '+1 défense, révèle les démons', activeEffect: '+2 défense, -1 force aux démons révélés', activeName: 'Illumination' },
   { name: 'Consécration', wards: ['light', 'bone'], minBondStrength: 1, unlockedAtChapter: 6,
-    passiveEffect: 'Héros soigne 1 HP par vague ici', activeEffect: 'Purge tous les démons str≤2 ici', activeName: 'Purification' },
+    passiveEffect: 'Soigne 1 PV au héros s\'il est présent', activeEffect: 'Purifie les démons de force 2 ou moins', activeName: 'Purification' },
 
   // Bone combos (fragile L=1/R=1 — only 1-bond combos)
   { name: 'Bûcher', wards: ['bone', 'fire'], minBondStrength: 1, unlockedAtChapter: 6,
-    passiveEffect: 'Démons détruits soignent 1 Pop', activeEffect: '3 dégâts à tous, soigne 1 Pop par kill', activeName: 'Crémation' },
+    passiveEffect: 'Chaque démon tué par le Feu soigne 1 habitant', activeEffect: '-2 force à tous, soigne 1 habitant par démon tué', activeName: 'Crémation' },
 
   // Reverse combos (weaker — Fire/Bone on left have low rightLinks)
   { name: 'Déviation', wards: ['stone', 'wind'], minBondStrength: 1, unlockedAtChapter: 1,
-    passiveEffect: 'Redirige +1 démon supplémentaire', activeEffect: 'Redirige jusqu\'à 3 démons non-verrouillés', activeName: 'Bourrasque' },
+    passiveEffect: 'Le Vent repousse 1 démon de plus', activeEffect: 'Repousse 2 démons', activeName: 'Bourrasque' },
   { name: 'Soufflet', wards: ['fire', 'wind'], minBondStrength: 1, unlockedAtChapter: 3,
-    passiveEffect: 'Feu +2 dégâts mais redirect Vent désactivé', activeEffect: '4 dégâts au plus fort (pas de redirect)', activeName: 'Brasier' },
+    passiveEffect: 'Feu +2 dégâts, mais le Vent ne repousse plus', activeEffect: '-4 force au démon le plus fort', activeName: 'Brasier' },
   { name: 'Forge', wards: ['fire', 'stone'], minBondStrength: 1, unlockedAtChapter: 3,
-    passiveEffect: 'Passif Feu amélioré (+1 dégât)', activeEffect: '3 dégâts + 2 défense cette vague', activeName: 'Forge' },
+    passiveEffect: 'Feu +1 dégât', activeEffect: '-3 force au plus fort, +2 défense', activeName: 'Forge' },
 
   // Frost combos (Act 3+)
   { name: 'Brume', wards: ['wind', 'frost'], minBondStrength: 2, unlockedAtChapter: 9,
-    passiveEffect: 'Réduit force de tous les démons de -1', activeEffect: 'Gèle 2 démons', activeName: 'Blizzard' },
+    passiveEffect: '-1 force à tous les démons', activeEffect: 'Fige les 2 démons les plus forts', activeName: 'Blizzard' },
   { name: 'Permafrost', wards: ['stone', 'frost'], minBondStrength: 2, unlockedAtChapter: 9,
-    passiveEffect: '+2 défense + -1 force démons', activeEffect: '+3 défense + gèle le plus fort', activeName: 'Glacier' },
+    passiveEffect: '+1 défense, -1 force à tous les démons', activeEffect: '+2 défense, fige le démon le plus fort', activeName: 'Glacier' },
   { name: 'Aurore', wards: ['light', 'frost'], minBondStrength: 2, unlockedAtChapter: 9,
-    passiveEffect: 'Révèle + ralentit 1 démon', activeEffect: 'Révèle tout + gèle tous str≤2', activeName: 'Aube Glaciale' },
+    passiveEffect: 'Révèle les démons, affaiblit le plus fort', activeEffect: 'Fige les démons de force 2 ou moins', activeName: 'Aube Glaciale' },
 
   // Impact combos (Act 4+)
   { name: 'Séisme', wards: ['stone', 'impact'], minBondStrength: 2, unlockedAtChapter: 13,
-    passiveEffect: '+2 défense + repousse 1 démon', activeEffect: '3 dégâts à tous + repousse non-boss', activeName: 'Tremblement' },
-  { name: 'Éruption', wards: ['fire', 'impact'], minBondStrength: 1, unlockedAtChapter: 13,
-    passiveEffect: 'Feu +2 dégâts', activeEffect: '4 dégâts au plus fort + repousse', activeName: 'Éruption Volcanique' },
+    passiveEffect: '+1 défense, repousse 1 démon', activeEffect: '-1 force à tous, repousse 2 démons', activeName: 'Tremblement' },
+  { name: 'Volcan', wards: ['fire', 'impact'], minBondStrength: 1, unlockedAtChapter: 13,
+    passiveEffect: 'Feu +2 dégâts', activeEffect: '-4 force au plus fort, puis le repousse', activeName: 'Éruption Volcanique' },
 
   // Mind combos (Act 5+)
-  { name: 'Sérénité', wards: ['light', 'mind'], minBondStrength: 2, unlockedAtChapter: 17,
-    passiveEffect: 'Protège héros de 2 dégâts mind demon', activeEffect: 'Étourdit tous les mind demons', activeName: 'Paix Intérieure' },
+  { name: 'Sérénité', wards: ['light', 'mind'], minBondStrength: 1, unlockedAtChapter: 17,
+    passiveEffect: 'Protège le héros d\'une attaque mentale', activeEffect: '+2 défense, étourdit le démon de l\'esprit', activeName: 'Paix Intérieure' },
   { name: 'Résonance', wards: ['bone', 'mind'], minBondStrength: 1, unlockedAtChapter: 17,
-    passiveEffect: 'Soigne 1 HP héros par vague', activeEffect: 'Absorbe la force d\'1 mind demon (+2 HP)', activeName: 'Absorption' },
+    passiveEffect: 'Soigne 1 PV au héros à chaque vague', activeEffect: 'Absorbe la force du démon de l\'esprit (+2 PV)', activeName: 'Absorption' },
 ];
 
-// --- Triple Ward Combos (3 wards in specific order, chapter 8+) ---
+// --- Triple Ward Combos (3 wards in specific order, chapter 13+) ---
 export const TRIPLE_WARD_COMBOS: TripleWardCombo[] = [
-  { name: 'Cataclysme', wards: ['wind', 'stone', 'fire'], minTotalMesh: 4, unlockedAtChapter: 8,
-    passiveEffect: '2 dégâts à tous, +3 défense, redirect 2', activeEffect: '5 dégâts au plus fort + immunité + redirect tous non-verrouillés', activeName: 'Cataclysme' },
-  { name: 'Lumière Divine', wards: ['light', 'fire', 'bone'], minTotalMesh: 3, unlockedAtChapter: 8,
-    passiveEffect: '2 dégâts, révèle tout, soigne 1 pop', activeEffect: '4 dégâts à tous, soigne 2 pop, purge str≤3', activeName: 'Lumière Divine' },
-  { name: 'Grand Sanctuaire', wards: ['wind', 'light', 'bone'], minTotalMesh: 3, unlockedAtChapter: 8,
-    passiveEffect: 'Redirect 2, soigne 1 pop/vague, prévisualise', activeEffect: 'Redistribue tous les non-boss + soigne 2 pop partout', activeName: 'Grande Restauration' },
-  { name: 'Bastion Éternel', wards: ['stone', 'fire', 'bone'], minTotalMesh: 3, unlockedAtChapter: 8,
-    passiveEffect: '2 dégâts, +3 défense, soigne 1', activeEffect: '4 dégâts au plus fort, immunité, soigne 3 pop', activeName: 'Dernier Rempart' },
-  { name: 'Nexus', wards: ['wind', 'fire', 'light'], minTotalMesh: 4, unlockedAtChapter: 8,
-    passiveEffect: '1 dégât à tous + adjacent, redirect 1, révèle', activeEffect: '3 dégâts à tous les démons ici + tous lieux adjacents', activeName: 'Apocalypse' },
+  { name: 'Cataclysme', wards: ['wind', 'stone', 'fire'], minTotalMesh: 4, unlockedAtChapter: 13,
+    passiveEffect: '-2 force à tous, +2 défense', activeEffect: '-5 force au plus fort, +4 défense, repousse 2 démons', activeName: 'Cataclysme' },
+  { name: 'Lumière Divine', wards: ['light', 'fire', 'bone'], minTotalMesh: 3, unlockedAtChapter: 13,
+    passiveEffect: '-2 force à tous, soigne 1 habitant', activeEffect: '-3 force à tous, soigne 2 habitants', activeName: 'Lumière Divine' },
+  { name: 'Grand Sanctuaire', wards: ['wind', 'light', 'bone'], minTotalMesh: 3, unlockedAtChapter: 13,
+    passiveEffect: 'Soigne 1 habitant, le Vent repousse 1 démon de plus', activeEffect: 'Soigne 2 habitants partout, repousse 3 démons', activeName: 'Grande Restauration' },
+  { name: 'Bastion Éternel', wards: ['stone', 'fire', 'bone'], minTotalMesh: 3, unlockedAtChapter: 13,
+    passiveEffect: '-2 force à tous, +2 défense, soigne 1 habitant', activeEffect: '-4 force au plus fort, +6 défense, soigne 2 habitants', activeName: 'Dernier Rempart' },
+  { name: 'Nexus', wards: ['wind', 'fire', 'light'], minTotalMesh: 4, unlockedAtChapter: 13,
+    passiveEffect: '-1 force ici et chez les voisins, révèle tout', activeEffect: '-2 force ici et chez les voisins', activeName: 'Apocalypse' },
 ];
 
 // --- Demons ---
@@ -218,12 +239,12 @@ export const DEMON_TYPES: {
   isBoss: boolean;
   introducedChapter: number;
 }[] = [
-  { type: 'flame', baseStrength: 3, targeting: 'random', special: 'Destroys 1 resource at target on hit', isLocked: false, isBoss: false, introducedChapter: 1 },
-  { type: 'wood', baseStrength: 4, targeting: 'least_defense', special: 'Takes double damage from Fire wards', isLocked: false, isBoss: false, introducedChapter: 1 },
-  { type: 'wind', baseStrength: 1, targeting: 'random', special: 'Group of 2. Cannot be redirected by Wind wards.', isLocked: false, isBoss: false, introducedChapter: 2 },
-  { type: 'water', baseStrength: 3, targeting: 'lakton_or_desert_spear', special: 'Ward defense halved. Location-locked.', isLocked: true, isBoss: false, introducedChapter: 3 },
-  { type: 'rock', baseStrength: 4, targeting: 'highest_population', special: 'Ignores 1 point of ward defense', isLocked: false, isBoss: false, introducedChapter: 4 },
-  { type: 'mind', baseStrength: 5, targeting: 'hero_presence', special: 'Deals 2 direct damage to hero HP. Boss — immune to redirection.', isLocked: false, isBoss: true, introducedChapter: 7 },
+  { type: 'flame', baseStrength: 3, targeting: 'Partout', special: 'Détruit 1 ressource quand il touche', isLocked: false, isBoss: false, introducedChapter: 1 },
+  { type: 'wood', baseStrength: 4, targeting: 'Forêts', special: 'Subit le double des dégâts du Feu', isLocked: false, isBoss: false, introducedChapter: 1 },
+  { type: 'wind', baseStrength: 1, targeting: 'Plaines et déserts surtout', special: 'Vient par deux, insensible aux runes de Vent', isLocked: false, isBoss: false, introducedChapter: 2 },
+  { type: 'water', baseStrength: 3, targeting: 'Lacs et rivières', special: 'Divise la défense par 2, impossible à repousser', isLocked: true, isBoss: false, introducedChapter: 3 },
+  { type: 'rock', baseStrength: 4, targeting: 'Montagnes et souterrains', special: 'Ignore 1 point de défense', isLocked: false, isBoss: false, introducedChapter: 4 },
+  { type: 'mind', baseStrength: 5, targeting: 'Le lieu où se tient le héros', special: 'Inflige 2 dégâts directs au héros, impossible à repousser', isLocked: false, isBoss: true, introducedChapter: 7 },
 ];
 
 // Demons per wave by night number
@@ -271,7 +292,7 @@ export const HEROES: {
   waveAbility: string;
 }[] = [
   {
-    id: 'arlen_young', name: 'Arlen (jeune)', title: 'Le Garçon de Tibbet\'s Brook',
+    id: 'arlen_young', name: 'Arlen', title: 'Le garçon de Ruisseau de Tibbet',
     ap: 4, hp: 6,
     passive: 'Témérité: Arlen est jeune et faible, mais courageux. Il peut attirer les démons pour protéger les autres.',
     signatureName: 'Leurre',
@@ -280,18 +301,18 @@ export const HEROES: {
     waveAbility: 'Cri de défi: Attire 1 démon supplémentaire vers la Présence, réduisant la pression sur les autres lieux.',
   },
   {
-    id: 'arlen', name: 'Arlen Bales', title: 'The Warded Man',
+    id: 'arlen', name: 'Arlen Bales', title: 'L\'Homme-Rune',
     ap: 6, hp: 9,
-    passive: 'Warded Flesh: Starts each night at Ward Charge 1. Gains +1 Charge per demon killed at Presence. Gains +1 Charge when taking overflow damage.',
-    signatureName: 'Mist Walk',
-    signatureEffect: 'At Ward Charge 5: teleport Presence to any location. Charge resets to 0.',
+    passive: 'Chair runée : commence chaque nuit avec 1 Charge. +1 Charge par démon tué à ses côtés, +1 quand il encaisse des dégâts.',
+    signatureName: 'Marche-brume',
+    signatureEffect: 'À 5 Charges, Arlen se téléporte dans n\'importe quel lieu. La Charge retombe à 0.',
     signatureCost: {},
-    waveAbility: 'Warded Fist: Deal damage equal to Ward Charge to 1 demon at Presence location. Does not consume Charge.',
+    waveAbility: 'Poing runé : retire au démon le plus fort autant de force que tu as de Charges, sans les consommer.',
   },
   {
-    id: 'jardir_young', name: 'Jardir (nie\'Sharum)', title: 'Recrue du Maze',
+    id: 'jardir_young', name: 'Jardir', title: 'Recrue du Labyrinthe',
     ap: 5, hp: 6,
-    passive: 'Entraînement: Jardir est un jeune guerrier du Maze. Il sait se battre à la lance mais n\'a pas encore de troupes.',
+    passive: 'Entraînement: Jardir est un jeune guerrier du Labyrinthe. Il sait se battre à la lance mais n\'a pas encore de troupes.',
     signatureName: 'Coup de Lance',
     signatureEffect: 'Inflige 2 dégâts à 1 démon à la Présence. Utilisable 1 fois par vague.',
     signatureCost: {},
@@ -300,15 +321,15 @@ export const HEROES: {
   {
     id: 'jardir', name: 'Ahmann Jardir', title: 'Shar\'Dama Ka',
     ap: 5, hp: 7,
-    passive: 'Sharum Commander: Deploy warrior tokens (str 2) at any location during Day (1 AP each). Warriors fight demons automatically during Night.',
-    signatureName: 'Crown of Kaji',
-    signatureEffect: 'All warriors gain +2 strength this night. Deployed warriors persist until destroyed.',
+    passive: 'Chef des Sharum : le jour, place des guerriers (force 2) pour 1 PA chacun. Ils se battent seuls la nuit.',
+    signatureName: 'Couronne de Kaji',
+    signatureEffect: 'Tous les guerriers gagnent +2 force. Ils restent en place tant qu\'ils survivent.',
     signatureCost: { ap: 2 },
-    waveAbility: 'Rally: One warrior at Presence heals to full and gains +1 str this wave.',
+    waveAbility: 'Ralliement : un guerrier à tes côtés remonte au moins à 3 force.',
   },
   {
-    id: 'rojer_young', name: 'Rojer (apprenti)', title: 'Apprenti Jongleur',
-    ap: 3, hp: 6,
+    id: 'rojer_young', name: 'Rojer', title: 'Apprenti Jongleur',
+    ap: 4, hp: 6,
     passive: 'Instinct musical: Rojer découvre que sa musique affecte les démons. Un pouvoir encore incontrôlé.',
     signatureName: 'Mélodie Instinctive',
     signatureEffect: 'Réduit la force d\'1 démon à la Présence de 2. Utilisable 1 fois par vague.',
@@ -316,50 +337,50 @@ export const HEROES: {
     waveAbility: 'Mélodie Instinctive: -2 force au démon le plus fort à la Présence.',
   },
   {
-    id: 'rojer', name: 'Rojer Inn', title: 'The Fiddle Wizard',
+    id: 'rojer', name: 'Rojer Inn', title: 'Le Sorcier au violon',
     ap: 5, hp: 8,
-    passive: 'Song Weaver: During Day, spend 1 AP to Rehearse (set all 3 wave songs at once). Songs play automatically during Night. 3 different songs = Harmony bonus (+1 ward activation in Wave 3).',
-    signatureName: 'Symphony of the Damned',
-    signatureEffect: 'All songs affect ALL locations this night (not just Presence + adjacent).',
+    passive: 'Tisseur de chansons : le jour, prépare une chanson par vague. Trois chansons différentes donnent l\'Harmonie : +2 défense à la vague 3.',
+    signatureName: 'Symphonie des damnés',
+    signatureEffect: 'Les chansons touchent tous les lieux cette nuit.',
     signatureCost: { ap: 2 },
-    waveAbility: 'Minor Charm: Move 1 non-locked, non-boss demon from an adjacent location to Presence.',
+    waveAbility: 'Charme mineur : attire vers toi 1 démon d\'un lieu voisin.',
   },
   {
-    id: 'leesha_young', name: 'Leesha (apprentie)', title: 'Apprentie Herboriste',
+    id: 'leesha_young', name: 'Leesha', title: 'Apprentie Herboriste',
     ap: 4, hp: 7,
-    passive: 'Apprentie de Bruna: Leesha apprend les bases des herbes et des wards. Elle peut soigner mais pas encore crafter de potions.',
+    passive: 'Apprentie de Bruna: Leesha apprend les bases des herbes et des runes. Elle peut soigner, mais pas encore préparer de potions.',
     signatureName: 'Cataplasme',
     signatureEffect: 'Soigne 2 Population à un lieu. Utilisable 1 fois par vague.',
     signatureCost: {},
     waveAbility: 'Cataplasme: +2 Pop au lieu le plus endommagé à la Présence.',
   },
   {
-    id: 'leesha', name: 'Leesha Paper', title: 'Herb Gatherer',
+    id: 'leesha', name: 'Leesha Paper', title: 'Herboriste du Creux',
     ap: 6, hp: 9,
-    passive: 'Hora Craft: When a demon is killed at any location, gain 1 Ink to any stockpile (once per wave). Triage: Use 1 consumable for free each wave during Night.',
-    signatureName: 'Greater Ward Circle',
-    signatureEffect: 'Place a temporary ward of any type at every location (1 night only). Does not use slots.',
+    passive: 'Art des hora : le premier démon tué à chaque vague rapporte 1 Encre.',
+    signatureName: 'Grand cercle de runes',
+    signatureEffect: 'Pose une rune temporaire dans chaque lieu qui a un emplacement libre.',
     signatureCost: { ap: 3 },
-    waveAbility: 'Triage: Use 1 consumable from inventory without spending an activation.',
+    waveAbility: 'Triage : utilise 1 objet, une fois par vague.',
   },
 ];
 
 // --- Songs (Rojer) ---
 
 export const SONGS: { type: SongType; name: string; effect: string }[] = [
-  { type: 'lullaby', name: 'Lullaby', effect: 'All demons at Presence skip their attack this wave' },
-  { type: 'frenzy', name: 'Frenzy', effect: 'Demons at Presence attack each other (each deals 1 damage to another)' },
-  { type: 'the_call', name: 'The Call', effect: 'Move up to 2 non-locked demons from adjacent locations to Presence' },
-  { type: 'dissipation', name: 'Dissipation', effect: 'Remove up to 2 demons with str<=2 at Presence location only' },
+  { type: 'lullaby', name: 'Berceuse', effect: 'Endort les 2 démons les plus forts de chaque lieu' },
+  { type: 'frenzy', name: 'Frénésie', effect: 'Les démons s\'entre-déchirent : -1 force chacun' },
+  { type: 'the_call', name: 'L\'Appel', effect: 'Attire vers toi jusqu\'à 2 démons voisins' },
+  { type: 'dissipation', name: 'Dissipation', effect: 'Dissipe 2 démons de force 2 ou moins par lieu' },
 ];
 
 // --- Consumables (Leesha) ---
 
 export const CONSUMABLE_RECIPES: { type: Consumable['type']; name: string; cost: { wood: number; ink: number; food: number }; effect: string }[] = [
-  { type: 'healing_potion', name: 'Healing Potion', cost: { wood: 0, ink: 0, food: 1 }, effect: 'Heal 3 Pop at any location or 3 Hero HP' },
-  { type: 'firespit', name: 'Firespit', cost: { wood: 1, ink: 0, food: 0 }, effect: 'Deal 3 damage to 1 demon at any location' },
-  { type: 'forbiddance_circle', name: 'Forbiddance Circle', cost: { wood: 0, ink: 1, food: 0 }, effect: '1 location takes 0 demon damage this wave (2 waves at Presence)' },
-  { type: 'hora_lantern', name: 'Hora Lantern', cost: { wood: 1, ink: 1, food: 0 }, effect: 'Reveal all demon cards for this wave before activations' },
+  { type: 'healing_potion', name: 'Potion de soin', cost: { wood: 0, ink: 0, food: 1 }, effect: '+3 Pop dans un lieu' },
+  { type: 'firespit', name: 'Crache-feu', cost: { wood: 1, ink: 0, food: 0 }, effect: '-3 force à un démon' },
+  { type: 'forbiddance_circle', name: 'Cercle d\'interdiction', cost: { wood: 0, ink: 1, food: 0 }, effect: 'Protège un lieu 1 vague (2 à tes côtés)' },
+  { type: 'hora_lantern', name: 'Lanterne hora', cost: { wood: 1, ink: 1, food: 0 }, effect: 'Révèle tous les démons et leur retire 1 force' },
 ];
 
 // --- Quick Mode pre-placed wards ---
@@ -370,13 +391,12 @@ export const QUICK_MODE_STARTING_WARDS: { locationId: LocationId; ward: WardType
   { locationId: 'lakton', ward: 'stone' },
 ];
 
-// --- Starting resources (Quick Mode) ---
+/** Le mode rapide donne accès à toutes les runes et à tous les combos. */
+export const QUICK_MODE_CHAPTER = 25;
 
-export const QUICK_MODE_STARTING_RESOURCES = 9; // distributed by player
-
-// --- Campaign chapters ---
-
-export const CAMPAIGN_CHAPTERS = 12;
+export const QUICK_MODE_NIGHTS: Record<Difficulty, number> = {
+  new_moon: 2, waning: 3, midnight: 4, endless: 999,
+};
 
 // --- Random Day Events ---
 
@@ -385,46 +405,60 @@ export const RANDOM_DAY_EVENTS: {
   title: string;
   description: string;
   scene: string; // background image key
-  choices: {
-    label: string;
-    hint: string;
-    effects: { type: string; [key: string]: any }[];
-  }[];
+  choices: { label: string; hint: string; effects: CampaignEffect[] }[];
 }[] = [
   {
-    id: 'merchant', title: 'Marchand Itinérant',
-    description: 'Un marchand voyageur arrive avec des fournitures de ward rares.',
+    id: 'merchant', title: 'Marchand itinérant',
+    description: 'Un marchand arrive par la route, la charrette pleine de fournitures rares.',
     scene: 'merchant',
     choices: [
-      { label: 'Acheter de l\'encre rare', hint: '+3 Encre au lieu principal', effects: [{ type: 'add_resources', locationId: 'cutters_hollow', resource: 'ink', amount: 3 }] },
-      { label: 'Acheter du bois traité', hint: '+3 Bois au lieu principal', effects: [{ type: 'add_resources', locationId: 'cutters_hollow', resource: 'wood', amount: 3 }] },
+      { label: 'Prendre l\'encre rare', hint: '+3 Encre là où tu te trouves', effects: [{ type: 'add_resources', locationId: 'presence', resource: 'ink', amount: 3 }] },
+      { label: 'Prendre le bois traité', hint: '+3 Bois là où tu te trouves', effects: [{ type: 'add_resources', locationId: 'presence', resource: 'wood', amount: 3 }] },
     ],
   },
   {
     id: 'storm', title: 'Tempête',
-    description: 'Une tempête violente frappe le village. Les wards sont mis à rude épreuve.',
+    description: 'Le vent arrache les volets. La pluie ronge les runes les plus exposées.',
     scene: 'storm',
     choices: [
-      { label: 'Renforcer les wards en urgence', hint: '-1 AP mais aucun ward ne perd de durabilité cette nuit', effects: [{ type: 'hero_ap_change', delta: -1 }, { type: 'set_flag', flag: 'storm_protected', value: true }] },
-      { label: 'Laisser faire', hint: 'Tous les wards -1 durabilité', effects: [{ type: 'set_flag', flag: 'storm_damage', value: true }] },
+      { label: 'Abriter les runes', hint: '-1 PA, mais aucune rune ne s\'use au combat cette nuit', effects: [{ type: 'hero_ap_change', delta: -1 }, { type: 'protect_wards' }] },
+      { label: 'Laisser passer l\'orage', hint: 'Toutes les runes posées perdent 1 de durabilité', effects: [{ type: 'ward_durability', delta: -1 }] },
     ],
   },
   {
-    id: 'volunteer', title: 'Villageois Courageux',
-    description: 'Un villageois se porte volontaire pour aider aux défenses.',
+    id: 'volunteer', title: 'Une paire de bras',
+    description: 'Une villageoise se propose pour aider aux défenses.',
     scene: 'village_sunset',
     choices: [
-      { label: 'Accepter son aide', hint: '+1 AP aujourd\'hui', effects: [{ type: 'hero_ap_change', delta: 1 }] },
-      { label: 'L\'envoyer protéger les enfants', hint: '+2 Population au lieu le plus faible', effects: [{ type: 'modify_population', locationId: 'miln', delta: 2 }] },
+      { label: 'Accepter son aide', hint: '+1 PA aujourd\'hui', effects: [{ type: 'hero_ap_change', delta: 1 }] },
+      { label: 'L\'envoyer rassurer les familles', hint: '+2 Pop dans le lieu le plus fragile', effects: [{ type: 'modify_population', locationId: 'weakest', delta: 2 }] },
     ],
   },
   {
-    id: 'discovery', title: 'Découverte',
-    description: 'En réparant un ward, tu découvres un ancien symbole caché sous la surface.',
+    id: 'discovery', title: 'Symbole oublié',
+    description: 'En nettoyant une vieille pierre, tu découvres un tracé caché sous la mousse.',
     scene: 'ward_book',
     choices: [
-      { label: 'Étudier le symbole', hint: '+1 Ward en réserve (aléatoire)', effects: [{ type: 'bonus_reserve_ward', wardType: 'fire' }] },
-      { label: 'Le laisser tranquille', hint: '+2 HP (repos)', effects: [{ type: 'hero_hp_change', delta: 2 }] },
+      { label: 'Étudier le symbole', hint: '+1 rune au hasard en réserve', effects: [{ type: 'bonus_reserve_ward', wardType: 'random' }] },
+      { label: 'Se reposer', hint: '+2 PV', effects: [{ type: 'hero_hp_change', delta: 2 }] },
+    ],
+  },
+  {
+    id: 'refugees', title: 'Réfugiés sur la route',
+    description: 'Une famille a marché toute la nuit derrière une rune portative presque éteinte.',
+    scene: 'refugees',
+    choices: [
+      { label: 'Les accueillir', hint: '+3 Pop là où tu te trouves, mais 1 démon de plus par vague cette nuit', effects: [{ type: 'modify_population', locationId: 'presence', delta: 3 }, { type: 'extra_demons', count: 1 }] },
+      { label: 'Leur céder des vivres', hint: 'Ils laissent 2 Encre en remerciement', effects: [{ type: 'add_resources', locationId: 'presence', resource: 'ink', amount: 2 }] },
+    ],
+  },
+  {
+    id: 'calm', title: 'Un silence étrange',
+    description: 'Pas un oiseau, pas un souffle. Les anciens disent que les chtoniens retiennent leur respiration.',
+    scene: 'road',
+    choices: [
+      { label: 'Profiter du répit', hint: 'Démons -1 force cette nuit', effects: [{ type: 'demon_strength_bonus', bonus: -1 }] },
+      { label: 'Forger sans relâche', hint: '+2 PA aujourd\'hui, -2 PV', effects: [{ type: 'hero_ap_change', delta: 2 }, { type: 'hero_hp_change', delta: -2 }] },
     ],
   },
 ];
@@ -443,34 +477,66 @@ import type { TalentDefinition } from './types';
 
 export const TALENTS: TalentDefinition[] = [
   // Arlen Young
-  { id: 'arlen_young_t1', heroId: 'arlen_young', name: 'Endurance', description: '+1 AP par jour', cost: 2, tier: 1,
+  { id: 'arlen_young_t1', heroId: 'arlen_young', name: 'Endurance', description: '+1 PA par jour', cost: 2, tier: 1,
     effect: { type: 'ap_bonus', value: 1 } },
-  { id: 'arlen_young_t2', heroId: 'arlen_young', name: 'Courage', description: '+1 activation par nuit', cost: 4, tier: 2,
-    effect: { type: 'extra_activation', value: 1 } },
-  { id: 'arlen_young_t3', heroId: 'arlen_young', name: 'Volonte', description: '+1 degats wards', cost: 6, tier: 3,
+  { id: 'arlen_young_t2', heroId: 'arlen_young', name: 'Courage', description: '+1 défense là où tu te tiens', cost: 4, tier: 2,
+    effect: { type: 'presence_defense', value: 1 } },
+  { id: 'arlen_young_t3', heroId: 'arlen_young', name: 'Volonté', description: '+1 dégât des runes', cost: 6, tier: 3,
     effect: { type: 'ward_power', value: 1 } },
 
   // Leesha Young
-  { id: 'leesha_young_t1', heroId: 'leesha_young', name: 'Herboriste', description: 'Soigne 1 HP a l\'aube', cost: 2, tier: 1,
+  { id: 'leesha_young_t1', heroId: 'leesha_young', name: 'Herboriste', description: '+1 PV soigné à l\'aube', cost: 2, tier: 1,
     effect: { type: 'heal_dawn', value: 1 } },
-  { id: 'leesha_young_t2', heroId: 'leesha_young', name: 'Science', description: '+1 AP par jour', cost: 4, tier: 2,
+  { id: 'leesha_young_t2', heroId: 'leesha_young', name: 'Science', description: '+1 PA par jour', cost: 4, tier: 2,
     effect: { type: 'ap_bonus', value: 1 } },
-  { id: 'leesha_young_t3', heroId: 'leesha_young', name: 'Maitrise', description: '+1 degats wards', cost: 6, tier: 3,
+  { id: 'leesha_young_t3', heroId: 'leesha_young', name: 'Maîtrise', description: '+1 dégât des runes', cost: 6, tier: 3,
     effect: { type: 'ward_power', value: 1 } },
 
   // Jardir Young
-  { id: 'jardir_young_t1', heroId: 'jardir_young', name: 'Discipline', description: '+2 HP max', cost: 2, tier: 1,
+  { id: 'jardir_young_t1', heroId: 'jardir_young', name: 'Discipline', description: '+2 PV max', cost: 2, tier: 1,
     effect: { type: 'hp_bonus', value: 2 } },
-  { id: 'jardir_young_t2', heroId: 'jardir_young', name: 'Tactique', description: '+1 activation par nuit', cost: 4, tier: 2,
-    effect: { type: 'extra_activation', value: 1 } },
-  { id: 'jardir_young_t3', heroId: 'jardir_young', name: 'Foi', description: '+1 degats wards', cost: 6, tier: 3,
+  { id: 'jardir_young_t2', heroId: 'jardir_young', name: 'Tactique', description: '+1 défense là où tu te tiens', cost: 4, tier: 2,
+    effect: { type: 'presence_defense', value: 1 } },
+  { id: 'jardir_young_t3', heroId: 'jardir_young', name: 'Foi', description: '+1 dégât des runes', cost: 6, tier: 3,
     effect: { type: 'ward_power', value: 1 } },
 
   // Rojer Young
-  { id: 'rojer_young_t1', heroId: 'rojer_young', name: 'Agilite', description: '+1 ressource au gather', cost: 2, tier: 1,
+  { id: 'rojer_young_t1', heroId: 'rojer_young', name: 'Agilité', description: '+1 ressource par récolte', cost: 2, tier: 1,
     effect: { type: 'resource_bonus', value: 1 } },
-  { id: 'rojer_young_t2', heroId: 'rojer_young', name: 'Harmonie', description: '+1 AP par jour', cost: 4, tier: 2,
+  { id: 'rojer_young_t2', heroId: 'rojer_young', name: 'Harmonie', description: '+1 PA par jour', cost: 4, tier: 2,
     effect: { type: 'ap_bonus', value: 1 } },
-  { id: 'rojer_young_t3', heroId: 'rojer_young', name: 'Virtuosite', description: '+1 degats wards', cost: 6, tier: 3,
+  { id: 'rojer_young_t3', heroId: 'rojer_young', name: 'Virtuosité', description: '+1 dégât des runes', cost: 6, tier: 3,
+    effect: { type: 'ward_power', value: 1 } },
+
+  // Arlen adulte
+  { id: 'arlen_t1', heroId: 'arlen', name: 'Chair runée', description: '+1 PA par jour', cost: 2, tier: 1,
+    effect: { type: 'ap_bonus', value: 1 } },
+  { id: 'arlen_t2', heroId: 'arlen', name: 'Peau d\'encre', description: '+1 défense là où tu te tiens', cost: 4, tier: 2,
+    effect: { type: 'presence_defense', value: 1 } },
+  { id: 'arlen_t3', heroId: 'arlen', name: 'Homme-Rune', description: '+1 dégât des runes', cost: 6, tier: 3,
+    effect: { type: 'ward_power', value: 1 } },
+
+  // Leesha adulte
+  { id: 'leesha_t1', heroId: 'leesha', name: 'Remèdes', description: '+1 PV soigné à l\'aube', cost: 2, tier: 1,
+    effect: { type: 'heal_dawn', value: 1 } },
+  { id: 'leesha_t2', heroId: 'leesha', name: 'Savoir ancien', description: '+1 PA par jour', cost: 4, tier: 2,
+    effect: { type: 'ap_bonus', value: 1 } },
+  { id: 'leesha_t3', heroId: 'leesha', name: 'Maître runiste', description: '+1 dégât des runes', cost: 6, tier: 3,
+    effect: { type: 'ward_power', value: 1 } },
+
+  // Jardir adulte
+  { id: 'jardir_t1', heroId: 'jardir', name: 'Endurci', description: '+2 PV max', cost: 2, tier: 1,
+    effect: { type: 'hp_bonus', value: 2 } },
+  { id: 'jardir_t2', heroId: 'jardir', name: 'Commandement', description: '+1 PA par jour', cost: 4, tier: 2,
+    effect: { type: 'ap_bonus', value: 1 } },
+  { id: 'jardir_t3', heroId: 'jardir', name: 'Élu d\'Everam', description: '+1 dégât des runes', cost: 6, tier: 3,
+    effect: { type: 'ward_power', value: 1 } },
+
+  // Rojer adulte
+  { id: 'rojer_t1', heroId: 'rojer', name: 'Doigts agiles', description: '+1 ressource par récolte', cost: 2, tier: 1,
+    effect: { type: 'resource_bonus', value: 1 } },
+  { id: 'rojer_t2', heroId: 'rojer', name: 'Grand répertoire', description: '+1 PA par jour', cost: 4, tier: 2,
+    effect: { type: 'ap_bonus', value: 1 } },
+  { id: 'rojer_t3', heroId: 'rojer', name: 'Sorcier au violon', description: '+1 dégât des runes', cost: 6, tier: 3,
     effect: { type: 'ward_power', value: 1 } },
 ];

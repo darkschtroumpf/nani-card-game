@@ -1,159 +1,128 @@
-/**
- * Audio system for The Demon's Cycle
- * Manages background music and sound effects based on game state.
- * Uses expo-av for audio playback.
- */
-import { useEffect, useRef, useCallback, useState } from 'react';
-import { Audio } from 'expo-av';
+import { Platform } from 'react-native';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { getPrefs, setPrefs, subscribePrefs, usePrefs } from './usePrefs';
 
-// Audio tracks — mapped to game situations
-// These are bundled assets (mp3/wav files in assets/audio/)
-const MUSIC_TRACKS: Record<string, any> = {};
-const SFX_TRACKS: Record<string, any> = {};
+// ============================================================
+// Musique et bruitages. Un seul lecteur de musique pour toute
+// l'application : couper le son le coupe partout.
+// ============================================================
 
-// We'll load tracks dynamically to avoid crashes if files don't exist yet
-let tracksLoaded = false;
-try {
-  // Background music
-  MUSIC_TRACKS.day_calm = require('../assets/audio/music_day_calm.mp3');
-  MUSIC_TRACKS.day_tense = require('../assets/audio/music_day_tense.mp3');
-  MUSIC_TRACKS.night_combat = require('../assets/audio/music_night_combat.mp3');
-  MUSIC_TRACKS.night_intense = require('../assets/audio/music_night_intense.mp3');
-  MUSIC_TRACKS.vn_peaceful = require('../assets/audio/music_vn_peaceful.mp3');
-  MUSIC_TRACKS.vn_dramatic = require('../assets/audio/music_vn_dramatic.mp3');
-  MUSIC_TRACKS.victory = require('../assets/audio/music_victory.mp3');
-  MUSIC_TRACKS.defeat = require('../assets/audio/music_defeat.mp3');
-  MUSIC_TRACKS.menu = require('../assets/audio/music_menu.mp3');
+const MUSIC = {
+  menu: require('../assets/audio/music_menu.mp3'),
+  day_calm: require('../assets/audio/music_day_calm.mp3'),
+  day_tense: require('../assets/audio/music_day_tense.mp3'),
+  night_combat: require('../assets/audio/music_night_combat.mp3'),
+  night_intense: require('../assets/audio/music_night_intense.mp3'),
+  vn_peaceful: require('../assets/audio/music_vn_peaceful.mp3'),
+  vn_dramatic: require('../assets/audio/music_vn_dramatic.mp3'),
+  victory: require('../assets/audio/music_victory.mp3'),
+  defeat: require('../assets/audio/music_defeat.mp3'),
+};
 
-  // Sound effects
-  SFX_TRACKS.ward_place = require('../assets/audio/sfx_ward_place.mp3');
-  SFX_TRACKS.ward_activate = require('../assets/audio/sfx_ward_activate.mp3');
-  SFX_TRACKS.demon_spawn = require('../assets/audio/sfx_demon_spawn.mp3');
-  SFX_TRACKS.demon_die = require('../assets/audio/sfx_demon_die.mp3');
-  SFX_TRACKS.damage = require('../assets/audio/sfx_damage.mp3');
-  SFX_TRACKS.heal = require('../assets/audio/sfx_heal.mp3');
-  SFX_TRACKS.night_fall = require('../assets/audio/sfx_night_fall.mp3');
-  SFX_TRACKS.dawn = require('../assets/audio/sfx_dawn.mp3');
-  SFX_TRACKS.choice = require('../assets/audio/sfx_choice.mp3');
-  SFX_TRACKS.text_advance = require('../assets/audio/sfx_text_advance.mp3');
-  SFX_TRACKS.button = require('../assets/audio/sfx_button.mp3');
+const SFX = {
+  ward_place: require('../assets/audio/sfx_ward_place.mp3'),
+  ward_activate: require('../assets/audio/sfx_ward_activate.mp3'),
+  demon_spawn: require('../assets/audio/sfx_demon_spawn.mp3'),
+  demon_die: require('../assets/audio/sfx_demon_die.mp3'),
+  damage: require('../assets/audio/sfx_damage.mp3'),
+  heal: require('../assets/audio/sfx_heal.mp3'),
+  night_fall: require('../assets/audio/sfx_night_fall.mp3'),
+  dawn: require('../assets/audio/sfx_dawn.mp3'),
+  choice: require('../assets/audio/sfx_choice.mp3'),
+  text_advance: require('../assets/audio/sfx_text_advance.mp3'),
+  button: require('../assets/audio/sfx_button.mp3'),
+};
 
-  tracksLoaded = true;
-} catch {
-  // Audio files not yet added — system will run silently
-  tracksLoaded = false;
+export type MusicTrack = keyof typeof MUSIC;
+export type SfxTrack = keyof typeof SFX;
+
+const MUSIC_VOLUME = 0.35;
+const SFX_VOLUME = 0.6;
+
+let music: AudioPlayer | null = null;
+let wanted: MusicTrack | null = null;
+let request = 0;
+// Les navigateurs refusent le son avant le premier geste du joueur
+let unlocked = Platform.OS !== 'web';
+const sfxPlayers: Partial<Record<SfxTrack, AudioPlayer>> = {};
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => {});
+
+/** Une erreur audio (navigateur, fichier) ne doit jamais interrompre le jeu. */
+function quietly(run: () => unknown): void {
+  try {
+    const result = run();
+    if (result instanceof Promise) result.catch(() => {});
+  } catch {
+    // silencieux
+  }
 }
 
-export type MusicTrack = keyof typeof MUSIC_TRACKS;
-export type SfxTrack = keyof typeof SFX_TRACKS;
+export function playMusic(track: MusicTrack): void {
+  if (wanted === track) return;
+  wanted = track;
+  void switchMusic();
+}
+
+export function stopMusic(): void {
+  wanted = null;
+  void switchMusic();
+}
+
+async function switchMusic(): Promise<void> {
+  const mine = ++request;
+  const old = music;
+  music = null;
+  if (old) {
+    for (let step = 5; step >= 0 && !getPrefs().muted; step--) {
+      quietly(() => { old.volume = (MUSIC_VOLUME * step) / 5; });
+      await sleep(60);
+    }
+    quietly(() => old.pause());
+    quietly(() => old.remove());
+  }
+  // Une demande plus récente a pris le relais pendant le fondu
+  if (mine !== request || !wanted) return;
+  const track = wanted;
+  quietly(() => {
+    const player = createAudioPlayer(MUSIC[track]);
+    player.loop = true;
+    player.volume = MUSIC_VOLUME;
+    music = player;
+    if (unlocked && !getPrefs().muted) player.play();
+  });
+}
+
+export function playSfx(sfx: SfxTrack): void {
+  if (!unlocked || getPrefs().muted) return;
+  quietly(async () => {
+    const player = (sfxPlayers[sfx] ??= createAudioPlayer(SFX[sfx]));
+    player.volume = SFX_VOLUME;
+    await player.seekTo(0);
+    player.play();
+  });
+}
+
+let wasMuted = getPrefs().muted;
+subscribePrefs(() => {
+  const { muted } = getPrefs();
+  if (muted === wasMuted) return;
+  wasMuted = muted;
+  quietly(() => (muted || !unlocked ? music?.pause() : music?.play()));
+});
+
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  window.addEventListener('pointerup', () => {
+    unlocked = true;
+    if (!getPrefs().muted) quietly(() => music?.play());
+  }, { once: true });
+}
+
+const toggleMute = () => setPrefs({ muted: !getPrefs().muted });
 
 export function useAudio() {
-  const musicRef = useRef<Audio.Sound | null>(null);
-  const currentTrackRef = useRef<string | null>(null);
-  const isTransitioning = useRef(false);
-  const [muted, setMuted] = useState(false);
-
-  // Initialize audio mode
-  useEffect(() => {
-    Audio.setAudioModeAsync({
-      playsInSilentModeIOS: true,
-      staysActiveInBackground: false,
-    }).catch(() => {});
-
-    return () => {
-      musicRef.current?.unloadAsync().catch(() => {});
-    };
-  }, []);
-
-  // Play background music (with lock to prevent overlap)
-  const playMusic = useCallback(async (track: string) => {
-    if (!tracksLoaded || muted) return;
-    if (currentTrackRef.current === track) return;
-    if (!MUSIC_TRACKS[track]) return;
-    if (isTransitioning.current) return; // prevent concurrent transitions
-
-    isTransitioning.current = true;
-    currentTrackRef.current = track; // set immediately to block duplicates
-
-    try {
-      // Fade out previous track for smooth transition
-      const prev = musicRef.current;
-      musicRef.current = null;
-      if (prev) {
-        try {
-          // Quick fade-out over 400ms
-          for (let vol = 0.3; vol > 0; vol -= 0.06) {
-            await prev.setVolumeAsync(Math.max(0, vol));
-            await new Promise(r => setTimeout(r, 50));
-          }
-          await prev.stopAsync();
-        } catch {}
-        try { await prev.unloadAsync(); } catch {}
-      }
-
-      // Small delay to ensure previous track is fully released
-      await new Promise(r => setTimeout(r, 50));
-
-      // Load and play new track
-      const { sound } = await Audio.Sound.createAsync(
-        MUSIC_TRACKS[track],
-        { isLooping: true, volume: 0.3 }
-      );
-      musicRef.current = sound;
-      await sound.playAsync();
-    } catch {
-      // Silently fail
-    } finally {
-      isTransitioning.current = false;
-    }
-  }, [muted]);
-
-  // Play sound effect (fire and forget)
-  const playSfx = useCallback(async (sfx: string) => {
-    if (!tracksLoaded || muted) return;
-    if (!SFX_TRACKS[sfx]) return;
-
-    try {
-      const { sound } = await Audio.Sound.createAsync(
-        SFX_TRACKS[sfx],
-        { volume: 0.6 }
-      );
-      await sound.playAsync();
-      // Auto-unload after playback
-      sound.setOnPlaybackStatusUpdate((status) => {
-        if ('didJustFinish' in status && status.didJustFinish) {
-          sound.unloadAsync().catch(() => {});
-        }
-      });
-    } catch {
-      // Silently fail
-    }
-  }, [muted]);
-
-  // Stop all music
-  const stopMusic = useCallback(async () => {
-    try {
-      if (musicRef.current) {
-        await musicRef.current.stopAsync();
-        await musicRef.current.unloadAsync();
-        musicRef.current = null;
-        currentTrackRef.current = null;
-      }
-    } catch {}
-  }, []);
-
-  const toggleMute = useCallback(() => {
-    setMuted(prev => {
-      if (!prev) {
-        // Muting — stop current music
-        musicRef.current?.setVolumeAsync(0).catch(() => {});
-      } else {
-        // Unmuting — restore volume
-        musicRef.current?.setVolumeAsync(0.4).catch(() => {});
-      }
-      return !prev;
-    });
-  }, []);
-
+  const { muted } = usePrefs();
   return { playMusic, playSfx, stopMusic, toggleMute, muted };
 }

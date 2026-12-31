@@ -5,13 +5,13 @@
     "owner": "darkschtroumpf",
     "version": "3.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/ward_fire.png",
+    "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "dark",
     "scheme": "demonscycle",
     "description": "Protège l'humanité des démons avec des runes magiques. Basé sur le roman The Warded Man de Peter V. Brett.",
     "githubUrl": "https://github.com/darkschtroumpf/nani-card-game",
     "splash": {
-      "image": "./assets/images/bg_night.png",
+      "image": "./assets/images/splash.png",
       "resizeMode": "cover",
       "backgroundColor": "#0a0a0f"
     },
@@ -22,18 +22,24 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0a0a0f",
-        "foregroundImage": "./assets/images/ward_fire.png"
+        "foregroundImage": "./assets/images/icon.png"
       },
       "package": "com.darkschtroumpf.demonscycle",
       "versionCode": 10
     },
     "web": {
-      "favicon": "./assets/images/ward_fire.png",
+      "favicon": "./assets/images/icon.png",
       "bundler": "metro"
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "extra": {
       "eas": {

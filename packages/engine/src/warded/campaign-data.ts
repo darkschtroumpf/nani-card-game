@@ -14,6 +14,8 @@ export const CHAPTER_1: ChapterDefinition = {
   heroId: 'arlen_young',
   nightCount: 3,
   startingNightNumber: 1,
+  demonsPerWave: 2,
+  demonStrength: -1,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['lakton', 'desert_spear'] as any,
   locationOverrides: {
@@ -39,7 +41,7 @@ export const CHAPTER_1: ChapterDefinition = {
       lines: [
         { speaker: 'narrator', text: "292 AR. Le soleil descend sur Ruisseau de Tibbet, un hameau isolé dans les plaines fertiles de Thesa." },
         { speaker: 'narrator', text: "Ici, comme partout dans le monde, la vie s'organise autour d'une seule certitude : quand la nuit tombe, les chtoniens montent." },
-        { speaker: 'narrator', text: "Des créatures de flamme, de pierre et de vent surgissent du sol dès que l'obscurité est complète. Seuls les runes — d'anciens symboles magiques — les tiennent à distance." },
+        { speaker: 'narrator', text: "Des créatures de flamme, de pierre et de vent surgissent du sol dès que l'obscurité est complète. Seules les runes — d'anciens symboles magiques — les tiennent à distance." },
       ],
       nextNodeId: 'intro_2',
     },
@@ -47,7 +49,7 @@ export const CHAPTER_1: ChapterDefinition = {
       id: 'intro_2',
       background: 'demon_attack_house',
       lines: [
-        { speaker: 'jeph', text: "Arlen ! Les runes de la clôture nord sont abîmés. Viens m'aider avant le crépuscule.", emotion: 'scared' },
+        { speaker: 'jeph', text: "Arlen ! Les runes de la clôture nord sont abîmées. Viens m'aider avant le crépuscule.", emotion: 'scared' },
         { speaker: 'arlen_young', text: "J'arrive. Mais père... pourquoi est-ce qu'on ne fait que se cacher ? Toujours se cacher ?", emotion: 'determined' },
         { speaker: 'jeph', text: "Parce que ceux qui ne se cachent pas meurent, Arlen. C'est comme ça depuis toujours.", emotion: 'angry' },
         { speaker: 'silvy', text: "Écoute ton père, mon chéri. Allez, venez manger avant la nuit.", emotion: 'sad' },
@@ -59,10 +61,10 @@ export const CHAPTER_1: ChapterDefinition = {
       background: 'messenger',
       lines: [
         { speaker: 'narrator', text: "Le bruit de sabots. Un cavalier solitaire approche de la ferme au galop. C'est Ragen, un Messager — l'un des rares hommes qui osent voyager la nuit entre les cités." },
-        { speaker: 'ragen', text: "Jeph Bales ! Je cherche un abri pour la nuit. Mes runes portatifs ont pris un coup en route.", emotion: 'neutral' },
+        { speaker: 'ragen', text: "Jeph Bales ! Je cherche un abri pour la nuit. Mes runes portatives ont pris un coup en route.", emotion: 'neutral' },
         { speaker: 'jeph', text: "Entrez, entrez vite. Le soleil est bas.", emotion: 'scared' },
         { speaker: 'arlen_young', text: "Vous... vous voyagez la nuit ? Seul ? Comment c'est possible ?", emotion: 'hopeful' },
-        { speaker: 'ragen', text: "Avec de bons runes, du courage, et un peu de chance, gamin.", emotion: 'determined' },
+        { speaker: 'ragen', text: "Avec de bonnes runes, du courage, et un peu de chance, gamin.", emotion: 'determined' },
         { speaker: 'arlen_young', text: "Apprenez-moi.", emotion: 'determined' },
         { speaker: 'ragen', text: "Ha ! Tu as du cran. On verra si tu l'as encore après cette nuit.", emotion: 'neutral' },
       ],
@@ -81,18 +83,18 @@ export const CHAPTER_1: ChapterDefinition = {
           id: 'day1_1',
           background: 'messenger',
           lines: [
-            { speaker: 'ragen', text: "Tes runes ne sont pas mauvais pour un gamin, Arlen. Mais ils ne tiendront pas contre un chtonien de flamme.", emotion: 'neutral' },
+            { speaker: 'ragen', text: "Tes runes ne sont pas mauvaises pour un gamin, Arlen. Mais elles ne tiendront pas contre un démon de feu.", emotion: 'neutral' },
             { speaker: 'arlen_young', text: "Qu'est-ce que je peux faire de mieux ?", emotion: 'determined' },
             { speaker: 'ragen', text: "D'abord, récolte des ressources. Tape sur un lieu pour voir ce qu'il produit — Bois ou Encre. Ensuite, fabrique une rune avec ces ressources.", emotion: 'neutral' },
             { speaker: 'ragen', text: "Ensuite, place ta rune sur un lieu. L'ordre compte ! Deux runes côte à côte peuvent former un combo plus puissant.", emotion: 'determined' },
-            { speaker: 'ragen', text: "La nuit, tu devras activer tes défenses en tapant sur les lieux runés. Chaque lieu ne s'active qu'une fois par vague.", emotion: 'neutral' },
+            { speaker: 'ragen', text: "La nuit, tes runes s'éveillent toutes seules. À toi de choisir où te tenir : elles frappent plus fort à tes côtés, mais si ce lieu tombe, tout est perdu.", emotion: 'neutral' },
             { speaker: 'ragen', text: "J'ai du matériel de rechange. Je peux t'aider à renforcer la place du village, ou tu gardes tes forces pour la ferme.", emotion: 'neutral' },
           ],
           choices: [
             {
               id: 'help_ragen',
               label: "Aider Ragen à la place du village",
-              hint: "+1 Rune de Vent à la Place, mais -1 AP (fatigue)",
+              hint: "+1 Rune de Vent à la Place, mais -1 PA (fatigue)",
               effects: [
                 { type: 'bonus_ward', wardType: 'wind', locationId: 'miln' },
                 { type: 'hero_ap_change', delta: -1 },
@@ -120,7 +122,7 @@ export const CHAPTER_1: ChapterDefinition = {
           background: 'village_sunset',
           lines: [
             { speaker: 'narrator', text: "La deuxième nuit a été rude. Des traces de griffes marquent la clôture. Les runes ont tenu, mais de justesse." },
-            { speaker: 'silvy', text: "Jeph, la voisine Harl dit que ses runes à lui ont failli céder. Il demande de l'aide.", emotion: 'scared' },
+            { speaker: 'silvy', text: "Jeph, le voisin Harl dit que ses runes à lui ont failli céder. Il demande de l'aide.", emotion: 'scared' },
             { speaker: 'jeph', text: "C'est pas notre problème. Chacun protège sa maison.", emotion: 'angry' },
             { speaker: 'arlen_young', text: "Si les runes de Harl cèdent, les chtoniens viendront ensuite chez nous. On devrait l'aider.", emotion: 'determined' },
             { speaker: 'jeph', text: "Tu veux jouer au héros ? Comme ton grand-père ? Regarde où ça l'a mené.", emotion: 'angry' },
@@ -129,7 +131,7 @@ export const CHAPTER_1: ChapterDefinition = {
             {
               id: 'help_neighbor',
               label: "Aider le voisin Harl à renforcer ses runes",
-              hint: "+2 Population à la Place du Village, mais -1 AP",
+              hint: "+2 Pop à la Place du Village, mais -1 PA",
               effects: [
                 { type: 'modify_population', locationId: 'miln', delta: 2 },
                 { type: 'hero_ap_change', delta: -1 },
@@ -172,7 +174,7 @@ export const CHAPTER_1: ChapterDefinition = {
             {
               id: 'save_silvy',
               label: "Sortir seul chercher sa mère",
-              hint: "-3 HP (course contre le crépuscule), mais +1 Rune de Feu en réserve (Silvy en avait)",
+              hint: "-3 PV (course contre le crépuscule), mais +1 Rune de Feu en réserve (Silvy en avait)",
               effects: [
                 { type: 'hero_hp_change', delta: -3 },
                 { type: 'bonus_reserve_ward', wardType: 'fire' },
@@ -232,7 +234,7 @@ export const CHAPTER_1: ChapterDefinition = {
         { speaker: 'silvy', text: "Arlen, non ! Tu n'as que onze ans !", emotion: 'scared' },
         { speaker: 'arlen_young', text: "Je refuse de vivre comme ça, mère. Enfermé chaque nuit, à attendre que les runes cèdent. À avoir peur.", emotion: 'determined' },
         { speaker: 'narrator', text: "Silvy pleure. Jeph ne dit rien. Il n'a plus les mots." },
-        { speaker: 'narrator', text: "Le lendemain, avant l'aube, Arlen Bales quitte Ruisseau de Tibbet avec Ragen le Messager." },
+        { speaker: 'narrator', text: "Le lendemain, avant l'aube, Arlen Bales quitte Ruisseau de Tibbet par la route du nord, sur les traces de Ragen le Messager." },
         { speaker: 'narrator', text: "Il ne se retournera pas." },
       ],
     },
@@ -246,8 +248,8 @@ export const CHAPTER_1: ChapterDefinition = {
       id: 'defeat_1',
       background: 'wards_breaking',
       lines: [
-        { speaker: 'narrator', text: "Les runes cèdent. Un par un, les symboles s'éteignent comme des bougies dans le vent." },
-        { speaker: 'narrator', text: "Les chtoniens se précipitent dans les brèches. Des démons de flamme embrasent la grange. Un démon de pierre fracasse la clôture." },
+        { speaker: 'narrator', text: "Les runes cèdent. L'un après l'autre, les symboles s'éteignent comme des bougies dans le vent." },
+        { speaker: 'narrator', text: "Les chtoniens se précipitent dans les brèches. Des démons de feu embrasent la grange. Un démon de pierre fracasse la clôture." },
         { speaker: 'jeph', text: "Non... non, non, non...", emotion: 'scared' },
         { speaker: 'silvy', text: "ARLEN ! COURS ! COURS, MON FILS !", emotion: 'scared' },
         { speaker: 'narrator', text: "Arlen court dans l'obscurité. Derrière lui, les hurlements. Devant lui, le vide." },
@@ -267,11 +269,13 @@ export const CHAPTER_1: ChapterDefinition = {
 export const CHAPTER_LEESHA: ChapterDefinition = {
   id: 2,
   act: 1,
-  title: "L'Herboriste de Le Creux du Coupeur",
+  title: "L'Herboriste du Creux du Coupeur",
   subtitle: "Leesha apprend que soigner est aussi un combat.",
   heroId: 'leesha_young',
   nightCount: 3,
   startingNightNumber: 2,
+  demonsPerWave: 3,
+  demonStrength: -1,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['desert_spear'] as any,
   locationOverrides: {
@@ -291,7 +295,7 @@ export const CHAPTER_LEESHA: ChapterDefinition = {
       id: 'intro_1', background: 'forest_village',
       lines: [
         { speaker: 'narrator', text: "Le Creux du Coupeur. Un village de bûcherons au cœur de la forêt. Ici, on coupe le bois le jour et on prie la nuit." },
-        { speaker: 'narrator', text: "Leesha Paper, fille du propriétaire du papetier, est apprentie chez Bruna, la vieille herboriste du village." },
+        { speaker: 'narrator', text: "Leesha Paper, fille du papetier, est apprentie chez Bruna, la vieille herboriste du village." },
         { speaker: 'narrator', text: "Bruna est la dernière à connaître les secrets des herbes et des onguents de rune. À sa mort, ce savoir disparaîtra." },
       ],
       nextNodeId: 'intro_2',
@@ -299,7 +303,7 @@ export const CHAPTER_LEESHA: ChapterDefinition = {
     {
       id: 'intro_2', background: 'forest_village',
       lines: [
-        { speaker: 'leesha_young', text: "Bruna, les runes de la place du marché sont usés. Le bois est pourri par la pluie.", emotion: 'scared' },
+        { speaker: 'leesha_young', text: "Bruna, les runes de la place du marché sont usées. Le bois est pourri par la pluie.", emotion: 'scared' },
         { speaker: 'bruna', text: "Je sais, petite. Mais ces idiots de bûcherons refusent de les refaire. Trop occupés à couper du bois.", emotion: 'angry' },
         { speaker: 'bruna', text: "On n'a que deux types de runes fiables : la Pierre, qui repousse les démons, et le Vent, qui les dévie. C'est tout ce que le village connaît.", emotion: 'neutral' },
         { speaker: 'leesha_young', text: "Et si je préparais des onguents de renforcement ? Ça pourrait tenir quelques nuits de plus.", emotion: 'determined' },
@@ -324,7 +328,7 @@ export const CHAPTER_LEESHA: ChapterDefinition = {
           {
             id: 'make_ink',
             label: "Préparer l'encre de rune renforcée",
-            hint: "+3 Encre à la Maison de Bruna (pour crafter des runes)",
+            hint: "+3 Encre à la Maison de Bruna (pour forger des runes)",
             effects: [
               { type: 'add_resources', locationId: 'miln', resource: 'ink', amount: 3 },
             ],
@@ -332,7 +336,7 @@ export const CHAPTER_LEESHA: ChapterDefinition = {
           {
             id: 'make_poultices',
             label: "Préparer des cataplasmes de soin",
-            hint: "+2 Nourriture partout (les cataplasmes soutiennent la population)",
+            hint: "+2 Vivres partout (les cataplasmes soutiennent la population)",
             effects: [
               { type: 'add_resources', locationId: 'cutters_hollow', resource: 'food', amount: 2 },
               { type: 'add_resources', locationId: 'lakton', resource: 'food', amount: 2 },
@@ -355,7 +359,7 @@ export const CHAPTER_LEESHA: ChapterDefinition = {
           {
             id: 'heal_wounded',
             label: "Soigner les blessés",
-            hint: "+3 Population à la Place du Marché, mais -1 AP",
+            hint: "+3 Pop à la Place du Marché, mais -1 PA",
             effects: [
               { type: 'modify_population', locationId: 'lakton', delta: 3 },
               { type: 'hero_ap_change', delta: -1 },
@@ -388,7 +392,7 @@ export const CHAPTER_LEESHA: ChapterDefinition = {
           {
             id: 'reinforce_all',
             label: "Renforcer toutes les runes du village",
-            hint: "+1 Rune de Pierre à chaque lieu, mais Bruna sans soin (-2 HP héros de fatigue)",
+            hint: "+1 Rune de Pierre à chaque lieu, mais Bruna sans soin (-2 PV de fatigue)",
             effects: [
               { type: 'bonus_ward', wardType: 'stone', locationId: 'miln' },
               { type: 'bonus_ward', wardType: 'stone', locationId: 'lakton' },
@@ -398,7 +402,7 @@ export const CHAPTER_LEESHA: ChapterDefinition = {
           {
             id: 'care_for_bruna',
             label: "Rester soigner Bruna",
-            hint: "+4 HP héros, +2 Nourriture partout",
+            hint: "+4 PV, +2 Vivres partout",
             effects: [
               { type: 'hero_hp_change', delta: 4 },
               { type: 'add_resources', locationId: 'cutters_hollow', resource: 'food', amount: 2 },
@@ -411,23 +415,23 @@ export const CHAPTER_LEESHA: ChapterDefinition = {
   ],
 
   victoryDialogue: [{
-    id: 'l_victory', background: 'dawn_victory',
+    id: 'l_victory', background: 'sunrise_village',
     lines: [
-      { speaker: 'narrator', text: "L'aube se lève sur Le Creux du Coupeur. Le village respire encore." },
+      { speaker: 'narrator', text: "L'aube se lève sur le Creux du Coupeur. Le village respire encore." },
       { speaker: 'bruna', text: "Tu as bien fait, petite. Mieux que je ne l'aurais cru.", emotion: 'hopeful' },
       { speaker: 'leesha_young', text: "J'ai tellement à apprendre encore...", emotion: 'determined' },
       { speaker: 'bruna', text: "Tu apprendras. Tu es l'herboriste maintenant. Ce village dépend de toi.", emotion: 'neutral' },
-      { speaker: 'narrator', text: "Leesha Paper accepte son destin. Elle sera le bouclier de Le Creux du Coupeur." },
+      { speaker: 'narrator', text: "Leesha Paper accepte son destin. Elle sera le bouclier du Creux du Coupeur." },
     ],
   }],
 
   defeatDialogue: [{
-    id: 'l_defeat', background: 'village_burning',
+    id: 'l_defeat', background: 'village_siege',
     lines: [
       { speaker: 'narrator', text: "Les runes cèdent. Le Creux du Coupeur est submergé." },
       { speaker: 'bruna', text: "Fuis, Leesha. Fuis et emporte ce que je t'ai appris.", emotion: 'sad' },
       { speaker: 'leesha_young', text: "Je ne vous abandonnerai pas !", emotion: 'determined' },
-      { speaker: 'narrator', text: "Mais Bruna la pousse dehors et referme la porte. Le dernier acte d'une vieille femme courage." },
+      { speaker: 'narrator', text: "Mais Bruna la pousse dehors et referme la porte. Le dernier acte d'une vieille femme courageuse." },
       { speaker: 'narrator', text: "Chapitre 2 — Échec" },
     ],
   }],
@@ -445,6 +449,8 @@ export const CHAPTER_JARDIR: ChapterDefinition = {
   heroId: 'jardir_young',
   nightCount: 3,
   startingNightNumber: 2,
+  demonsPerWave: 3,
+  demonStrength: -1,
   startingPresence: 'desert_spear',
   hiddenLocations: ['lakton'] as any,
   locationOverrides: {
@@ -464,7 +470,7 @@ export const CHAPTER_JARDIR: ChapterDefinition = {
       id: 'intro_1', background: 'krasia',
       lines: [
         { speaker: 'narrator', text: "Fort Krasia. La cité du désert. Ici, les hommes ne se cachent pas des démons. Ils les combattent." },
-        { speaker: 'narrator', text: "Chaque nuit, les guerriers Sharum descendent dans le Labyrinthe — un labyrinthe de tunnels sous la ville, piégé de runes." },
+        { speaker: 'narrator', text: "Chaque nuit, les guerriers Sharum descendent dans le Labyrinthe : un dédale de tunnels sous la ville, piégé de runes." },
         { speaker: 'narrator', text: "C'est dans le Labyrinthe que les chtoniens montent. C'est dans le Labyrinthe qu'on les tue." },
       ],
       nextNodeId: 'intro_2',
@@ -473,7 +479,7 @@ export const CHAPTER_JARDIR: ChapterDefinition = {
       id: 'intro_2', background: 'maze',
       lines: [
         { speaker: 'narrator', text: "Ahmann Jardir, fils de rien, orphelin des rues de Krasia. Aujourd'hui, c'est sa première nuit en tant que Sharum." },
-        { speaker: 'jardir_young', text: "Je suis prêt, Drillmaster.", emotion: 'determined' },
+        { speaker: 'jardir_young', text: "Je suis prêt, Maître.", emotion: 'determined' },
         { speaker: 'drillmaster', text: "Prêt ? Ha ! On verra si tu es toujours vivant demain. Prends ta lance et descends.", emotion: 'angry' },
         { speaker: 'jardir_young', text: "Everam me protège.", emotion: 'determined' },
         { speaker: 'drillmaster', text: "Everam aide ceux qui se battent. Les lâches, il les laisse mourir.", emotion: 'neutral' },
@@ -495,7 +501,7 @@ export const CHAPTER_JARDIR: ChapterDefinition = {
           {
             id: 'reinforce_maze',
             label: "Renforcer les runes du Labyrinthe",
-            hint: "+1 Rune de Vent au Couloir, -1 AP",
+            hint: "+1 Rune de Vent au Couloir, -1 PA",
             effects: [
               { type: 'bonus_ward', wardType: 'wind', locationId: 'cutters_hollow' },
               { type: 'hero_ap_change', delta: -1 },
@@ -504,7 +510,7 @@ export const CHAPTER_JARDIR: ChapterDefinition = {
           {
             id: 'save_strength',
             label: "Garder ses forces pour le combat",
-            hint: "+2 HP, les guerriers se reposent",
+            hint: "+2 PV, les guerriers se reposent",
             effects: [
               { type: 'hero_hp_change', delta: 2 },
             ],
@@ -515,7 +521,7 @@ export const CHAPTER_JARDIR: ChapterDefinition = {
     {
       dayNumber: 2,
       dialogueNodes: [{
-        id: 'j_day2', background: 'maze',
+        id: 'j_day2', background: 'labyrinth_corridor',
         lines: [
           { speaker: 'narrator', text: "La deuxième nuit a coûté cher. Trois Sharum sont tombés. Jardir a survécu, de justesse." },
           { speaker: 'jardir_young', text: "Hasik est blessé. Il ne peut plus tenir sa lance.", emotion: 'sad' },
@@ -526,7 +532,7 @@ export const CHAPTER_JARDIR: ChapterDefinition = {
           {
             id: 'carry_hasik',
             label: "Porter Hasik vers la surface",
-            hint: "+2 Pop à l'Entrée (Hasik rallie d'autres blessés), mais -2 AP",
+            hint: "+2 Pop à l'Entrée (Hasik rallie d'autres blessés), mais -2 PA",
             effects: [
               { type: 'modify_population', locationId: 'desert_spear', delta: 2 },
               { type: 'hero_ap_change', delta: -2 },
@@ -535,7 +541,7 @@ export const CHAPTER_JARDIR: ChapterDefinition = {
           },
           {
             id: 'leave_hasik',
-            label: "Obéir au Drillmaster — le laisser",
+            label: "Obéir au maître instructeur — le laisser",
             hint: "+1 Rune de Pierre à la Salle du Puits",
             effects: [
               { type: 'bonus_ward', wardType: 'stone', locationId: 'miln' },
@@ -561,7 +567,7 @@ export const CHAPTER_JARDIR: ChapterDefinition = {
           {
             id: 'lead_charge',
             label: "Mener la charge en premier",
-            hint: "-3 HP (blessures), mais force des démons -1 (panique dans leurs rangs)",
+            hint: "-3 PV (blessures), mais force des démons -1 (panique dans leurs rangs)",
             effects: [
               { type: 'hero_hp_change', delta: -3 },
               { type: 'demon_strength_bonus', bonus: -1 },
@@ -583,18 +589,18 @@ export const CHAPTER_JARDIR: ChapterDefinition = {
   ],
 
   victoryDialogue: [{
-    id: 'j_victory', background: 'krasia',
+    id: 'j_victory', background: 'krasia_camp',
     lines: [
       { speaker: 'narrator', text: "L'aube. Les chtoniens se retirent dans les profondeurs. Le Labyrinthe tient." },
       { speaker: 'drillmaster', text: "Trois nuits. Et le gamin des rues est toujours debout.", emotion: 'neutral' },
       { speaker: 'jardir_young', text: "Je ne suis plus un gamin.", emotion: 'determined' },
-      { speaker: 'narrator', text: "Le Drillmaster hoche la tête. Pour la première fois, il regarde Jardir avec respect." },
+      { speaker: 'narrator', text: "Le maître instructeur hoche la tête. Pour la première fois, il regarde Jardir avec respect." },
       { speaker: 'narrator', text: "Ahmann Jardir. Un jour, ils l'appelleront Shar'Dama Ka — Celui Qui Voit dans la Nuit." },
     ],
   }],
 
   defeatDialogue: [{
-    id: 'j_defeat', background: 'maze',
+    id: 'j_defeat', background: 'labyrinth_corridor',
     lines: [
       { speaker: 'narrator', text: "Le Labyrinthe cède. Les chtoniens remontent vers la surface." },
       { speaker: 'drillmaster', text: "REPLI ! TOUS EN HAUT !", emotion: 'angry' },
@@ -617,6 +623,8 @@ export const CHAPTER_ROJER: ChapterDefinition = {
   heroId: 'rojer_young',
   nightCount: 3,
   startingNightNumber: 1,
+  demonsPerWave: 3,
+  demonStrength: -1,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['desert_spear', 'lakton'] as any,
   locationOverrides: {
@@ -645,8 +653,8 @@ export const CHAPTER_ROJER: ChapterDefinition = {
     {
       id: 'intro_2', background: 'rain_storm_village',
       lines: [
-        { speaker: 'narrator', text: "L'auberge est protégée par les seuls runes que connaissent les villageois : Pierre et Vent. Des défenses simples, juste assez pour repousser les chtoniens." },
-        { speaker: 'narrator', text: "Mais cette nuit, les runes ont été endommagés par la pluie. Jessum joue plus fort que d'habitude, comme s'il sentait le danger." },
+        { speaker: 'narrator', text: "L'auberge est protégée par les seules runes que connaissent les villageois : Pierre et Vent. Des défenses simples, juste assez pour repousser les chtoniens." },
+        { speaker: 'narrator', text: "Mais cette nuit, les runes ont été endommagées par la pluie. Jessum joue plus fort que d'habitude, comme s'il sentait le danger." },
         { speaker: 'rojer_young', text: "Papa, pourquoi tu joues si fort ?", emotion: 'scared' },
         { speaker: 'narrator', text: "Jessum sourit à son fils, mais ses yeux sont terrifiés." },
         { speaker: 'narrator', text: "Et puis la nuit tombe." },
@@ -662,7 +670,7 @@ export const CHAPTER_ROJER: ChapterDefinition = {
         lines: [
           { speaker: 'narrator', text: "Rojer a grandi. Il a quinze ans maintenant, apprenti jongleur, orphelin depuis cette nuit à Pont-de-Rivière." },
           { speaker: 'narrator', text: "Son maître Arrick lui a appris le violon, mais aussi l'art de survivre dans un monde de monstres." },
-          { speaker: 'rojer_young', text: "Arrick, les runes du pont sont fissurés.", emotion: 'scared' },
+          { speaker: 'rojer_young', text: "Arrick, les runes du pont sont fissurées.", emotion: 'scared' },
           { speaker: 'arrick', text: "Et alors ? C'est pas notre problème. On joue ce soir, on part demain.", emotion: 'neutral' },
           { speaker: 'rojer_young', text: "On ne peut pas juste... partir ?", emotion: 'determined' },
         ],
@@ -670,7 +678,7 @@ export const CHAPTER_ROJER: ChapterDefinition = {
           {
             id: 'fix_bridge_wards',
             label: "Réparer les runes du pont",
-            hint: "+1 Rune de Pierre au Pont, -1 AP",
+            hint: "+1 Rune de Pierre au Pont, -1 PA",
             effects: [
               { type: 'bonus_ward', wardType: 'stone', locationId: 'miln' },
               { type: 'hero_ap_change', delta: -1 },
@@ -724,7 +732,7 @@ export const CHAPTER_ROJER: ChapterDefinition = {
       dialogueNodes: [{
         id: 'r_day3', background: 'inn',
         lines: [
-          { speaker: 'narrator', text: "L'avant-dernière nuit. Arrick est ivre. Les runes craquent." },
+          { speaker: 'narrator', text: "Dernier soir. Arrick est ivre. Les runes craquent." },
           { speaker: 'arrick', text: "On va mourir ici, gamin. Comme tes parents.", emotion: 'scared' },
           { speaker: 'rojer_young', text: "Taisez-vous !", emotion: 'angry' },
           { speaker: 'narrator', text: "Rojer prend le violon de son père. Celui que Jessum jouait la nuit de Pont-de-Rivière. Les cordes vibrent sous ses doigts." },
@@ -734,7 +742,7 @@ export const CHAPTER_ROJER: ChapterDefinition = {
           {
             id: 'play_all_night',
             label: "Jouer toute la nuit (le charme du violon)",
-            hint: "-3 HP (épuisement), mais -1 démon par vague",
+            hint: "-3 PV (épuisement), mais -1 démon par vague",
             effects: [
               { type: 'hero_hp_change', delta: -3 },
               { type: 'extra_demons', count: -1 },
@@ -754,7 +762,7 @@ export const CHAPTER_ROJER: ChapterDefinition = {
   ],
 
   victoryDialogue: [{
-    id: 'r_victory', background: 'dawn_victory',
+    id: 'r_victory', background: 'sunrise_village',
     lines: [
       { speaker: 'narrator', text: "L'aube. Rojer a les doigts en sang, mais le village tient." },
       { speaker: 'narrator', text: "Les villageois le regardent avec un mélange de crainte et d'admiration. Un garçon qui chante aux démons." },
@@ -786,10 +794,12 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
   id: 5,
   act: 2,
   title: 'La Route vers Fort Miln',
-  subtitle: "Cinq jours de marche. Cinq nuits sans murs.",
+  subtitle: "Trois jours de marche. Trois nuits sans murs.",
   heroId: 'arlen_young',
   nightCount: 3,
   startingNightNumber: 2,
+  demonsPerWave: 2,
+  demonStrength: -1,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['lakton', 'desert_spear'] as any,
   locationOverrides: {
@@ -807,10 +817,10 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
     {
       id: 'a2_intro', background: 'young_arlen_choice',
       lines: [
-        { speaker: 'narrator', text: "Arlen a quitté Ruisseau de Tibbet. Devant lui, cinq jours de route à travers les plaines de Thesa. Cinq nuits en plein air." },
+        { speaker: 'narrator', text: "Arlen a quitté Ruisseau de Tibbet. Devant lui, trois jours de route à travers les plaines de Thesa. Trois nuits en plein air." },
         { speaker: 'narrator', text: "Les seuls abris sont les relais de messagers — de petites cabanes runées, espacées d'une journée de marche. Si les runes tiennent." },
         { speaker: 'narrator', text: "Arlen ne connaît que les runes basiques : feu et pierre. À Ruisseau de Tibbet, c'est tout ce qu'on enseigne. Personne n'en sait plus." },
-        { speaker: 'arlen_young', text: "Il doit y avoir d'autres runes. Des runes plus puissants. Je les trouverai.", emotion: 'determined' },
+        { speaker: 'arlen_young', text: "Il doit y avoir d'autres runes. Des runes plus puissantes. Je les trouverai.", emotion: 'determined' },
       ],
     },
   ],
@@ -823,17 +833,17 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
       dialogueNodes: [{
         id: 'a2_day1_ragen', background: 'stone_circle_camp',
         lines: [
-          { speaker: 'ragen', text: "Premier relais. Les runes sont intacts. On a de la chance.", emotion: 'neutral' },
+          { speaker: 'ragen', text: "Premier relais. Les runes sont intactes. On a de la chance.", emotion: 'neutral' },
           { speaker: 'arlen_young', text: "Ragen, ces symboles sur les poteaux... ils sont différents de ceux de Ruisseau de Tibbet.", emotion: 'hopeful' },
           { speaker: 'ragen', text: "C'est du travail de Messager. On utilise des cercles de protection complets, pas juste des lignes. Ça couvre une plus grande surface.", emotion: 'neutral' },
           { speaker: 'arlen_young', text: "Apprenez-moi.", emotion: 'determined' },
-          { speaker: 'ragen', text: "D'accord. Mais ça prend du temps. Tu apprends les cercles, ou tu renforces les runes existants.", emotion: 'neutral' },
+          { speaker: 'ragen', text: "D'accord. Mais ça prend du temps. Tu apprends les cercles, ou tu renforces les runes existantes.", emotion: 'neutral' },
         ],
         choices: [
           {
             id: 'learn_circles',
             label: "Apprendre les cercles de protection",
-            hint: "+1 Rune de Pierre en réserve (nouvelle technique), -1 AP",
+            hint: "+1 Rune de Pierre en réserve (nouvelle technique), -1 PA",
             effects: [
               { type: 'bonus_reserve_ward', wardType: 'stone' },
               { type: 'hero_ap_change', delta: -1 },
@@ -843,7 +853,7 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
           {
             id: 'reinforce_relay',
             label: "Renforcer les runes du relais",
-            hint: "+2 Bois + +2 Encre au Relais",
+            hint: "+2 Bois et +2 Encre au Relais",
             effects: [
               { type: 'add_resources', locationId: 'miln', resource: 'wood', amount: 2 },
               { type: 'add_resources', locationId: 'miln', resource: 'ink', amount: 2 },
@@ -859,15 +869,15 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
         id: 'a2_day1_alone', background: 'arlen_running_night',
         lines: [
           { speaker: 'narrator', text: "Arlen est seul. Ragen est parti avant lui, sans savoir qu'un garçon le suivrait sur la route." },
-          { speaker: 'narrator', text: "Le premier relais de messager est en mauvais état. Les runes sont fissurés, le toit percé." },
+          { speaker: 'narrator', text: "Le premier relais de messager est en mauvais état. Les runes sont fissurées, le toit percé." },
           { speaker: 'arlen_young', text: "C'est tout ce que j'ai. Il faudra que ça suffise.", emotion: 'determined' },
-          { speaker: 'narrator', text: "Arlen examine les runes. Ils sont différents de ceux de son village. Plus complexes. Il essaie de comprendre." },
+          { speaker: 'narrator', text: "Arlen examine les runes. Elles sont différentes de celles de son village. Plus complexes. Il essaie de comprendre." },
         ],
         choices: [
           {
             id: 'study_wards_alone',
-            label: "Étudier les runes inconnus",
-            hint: "+1 Rune de Vent en réserve (copié tant bien que mal), -2 HP (fatigue)",
+            label: "Étudier les runes inconnues",
+            hint: "+1 Rune de Vent en réserve (copié tant bien que mal), -2 PV (fatigue)",
             effects: [
               { type: 'bonus_reserve_ward', wardType: 'wind' },
               { type: 'hero_hp_change', delta: -2 },
@@ -888,7 +898,7 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
     {
       dayNumber: 2,
       dialogueNodes: [{
-        id: 'a2_day2', background: 'road',
+        id: 'a2_day2', background: 'stone_circle_camp',
         lines: [
           { speaker: 'narrator', text: "Deuxième nuit survécue. Arlen n'a presque pas dormi. Les grattements des chtoniens contre les runes résonnent encore dans sa tête." },
           { speaker: 'narrator', text: "Le prochain relais est censé être à une demi-journée de marche. Mais la route est en mauvais état." },
@@ -898,7 +908,7 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
           {
             id: 'push_forward',
             label: "Accélérer pour atteindre le relais",
-            hint: "+1 Rune de Feu au Relais, -1 AP (épuisement)",
+            hint: "+1 Rune de Feu au Relais, -1 PA (épuisement)",
             effects: [
               { type: 'bonus_ward', wardType: 'fire', locationId: 'miln' },
               { type: 'hero_ap_change', delta: -1 },
@@ -907,7 +917,7 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
           {
             id: 'camp_early',
             label: "Camper tôt et bien préparer les défenses",
-            hint: "+2 Bois + +2 Encre au Campement",
+            hint: "+2 Bois et +2 Encre au Campement",
             effects: [
               { type: 'add_resources', locationId: 'cutters_hollow', resource: 'wood', amount: 2 },
               { type: 'add_resources', locationId: 'cutters_hollow', resource: 'ink', amount: 2 },
@@ -930,7 +940,7 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
           {
             id: 'dig_in',
             label: "Creuser un cercle de protection dans le sol",
-            hint: "-2 HP (effort physique), mais force des démons -1",
+            hint: "-2 PV (effort physique), mais force des démons -1",
             effects: [
               { type: 'hero_hp_change', delta: -2 },
               { type: 'demon_strength_bonus', bonus: -1 },
@@ -939,7 +949,7 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
           {
             id: 'minimal_camp',
             label: "Campement minimal, garder ses forces",
-            hint: "+2 HP (repos), mais +1 démon par vague",
+            hint: "+2 PV (repos), mais +1 démon par vague",
             effects: [
               { type: 'hero_hp_change', delta: 2 },
               { type: 'extra_demons', count: 1 },
@@ -955,7 +965,7 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
       id: 'a2_victory', background: 'miln',
       lines: [
         { speaker: 'narrator', text: "L'aube. Fort Miln. Les portes s'ouvrent." },
-        { speaker: 'narrator', text: "Arlen lève les yeux. Les murs sont couverts de runes qu'il n'a jamais vus. Des centaines de symboles, gravés dans la pierre depuis des générations." },
+        { speaker: 'narrator', text: "Arlen lève les yeux. Les murs sont couverts de runes qu'il n'a jamais vues. Des centaines de symboles, gravés dans la pierre depuis des générations." },
         { speaker: 'arlen_young', text: "Tout ce savoir... tout ce qu'on a oublié à Ruisseau de Tibbet...", emotion: 'hopeful' },
         { speaker: 'narrator', text: "Ici, Arlen apprendra. Les runes de protection, les cercles complets, les techniques des Messagers. Et peut-être, un jour, quelque chose de plus." },
         { speaker: 'narrator', text: "Mais pour l'instant, il n'est qu'un garçon affamé aux portes d'une ville immense." },
@@ -966,7 +976,7 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
 
   defeatDialogue: [
     {
-      id: 'a2_defeat', background: 'village_burning',
+      id: 'a2_defeat', background: 'arlen_running_night',
       lines: [
         { speaker: 'narrator', text: "Les runes cèdent dans la plaine. Les chtoniens de vent fondent sur le campement." },
         { speaker: 'narrator', text: "Arlen court vers les lumières de Miln. Les murs sont si proches qu'il peut voir les runes briller." },
@@ -984,11 +994,13 @@ export const CHAPTER_ARLEN_2: ChapterDefinition = {
 export const CHAPTER_LEESHA_2: ChapterDefinition = {
   id: 6,
   act: 2,
-  title: "L'Attaque de Le Creux du Coupeur",
+  title: "L'Attaque du Creux du Coupeur",
   subtitle: "Sans Bruna, Leesha est la seule à pouvoir protéger le village.",
   heroId: 'leesha_young',
   nightCount: 3,
   startingNightNumber: 3,
+  demonsPerWave: 4,
+  demonStrength: -1,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['desert_spear'] as any,
   locationOverrides: {
@@ -1001,6 +1013,8 @@ export const CHAPTER_LEESHA_2: ChapterDefinition = {
     { locationId: 'cutters_hollow', ward: 'fire' },
     { locationId: 'cutters_hollow', ward: 'stone' },
     { locationId: 'lakton', ward: 'fire' },
+    { locationId: 'miln', ward: 'stone' },
+    { locationId: 'miln', ward: 'stone' },
   ],
 
   introDialogue: [
@@ -1017,11 +1031,11 @@ export const CHAPTER_LEESHA_2: ChapterDefinition = {
       ],
     },
     {
-      id: 'l2_intro', background: 'forest_village',
+      id: 'l2_intro', background: 'herbalist_hut',
       lines: [
         { speaker: 'narrator', text: "Les jours qui suivirent furent les plus longs de sa vie. Le village entier pleura Bruna, mais le deuil n'arrête pas les chtoniens." },
         { speaker: 'leesha_young', text: "Dans le livre de Bruna, j'ai trouvé des schémas que je n'avais jamais vus. Des runes de Feu — une connaissance oubliée depuis des générations.", emotion: 'hopeful' },
-        { speaker: 'leesha_young', text: "Ces runes ne repoussent pas les démons. Ils les brûlent. Si je peux les reproduire...", emotion: 'determined' },
+        { speaker: 'leesha_young', text: "Ces runes ne repoussent pas les démons. Elles les brûlent. Si je peux les reproduire...", emotion: 'determined' },
         { speaker: 'narrator', text: "Armée des runes de Pierre, de Vent, et désormais de Feu, Leesha devra prouver qu'elle est digne de l'héritage de Bruna." },
       ],
     },
@@ -1033,15 +1047,15 @@ export const CHAPTER_LEESHA_2: ChapterDefinition = {
       dialogueNodes: [{
         id: 'l2_day1', background: 'forest_village',
         lines: [
-          { speaker: 'narrator', text: "Les bûcherons de Le Creux du Coupeur regardent Leesha avec méfiance. Une gamine qui prétend remplacer Bruna ?" },
-          { speaker: 'leesha_young', text: "Les runes de la scierie sont fissurés. Si on ne les répare pas, les hommes qui travaillent là-bas seront sans protection.", emotion: 'determined' },
+          { speaker: 'narrator', text: "Les bûcherons du Creux du Coupeur regardent Leesha avec méfiance. Une gamine qui prétend remplacer Bruna ?" },
+          { speaker: 'leesha_young', text: "Les runes de la scierie sont fissurées. Si on ne les répare pas, les hommes qui travaillent là-bas seront sans protection.", emotion: 'determined' },
           { speaker: 'narrator', text: "Le contremaître Smitt hésite." },
         ],
         choices: [
           {
             id: 'convince_smitt',
             label: "Convaincre Smitt de fournir du bois pour les runes",
-            hint: "+3 Bois à la Scierie, mais -1 AP (négociations épuisantes)",
+            hint: "+3 Bois à la Scierie, mais -1 PA (négociations épuisantes)",
             effects: [
               { type: 'add_resources', locationId: 'lakton', resource: 'wood', amount: 3 },
               { type: 'hero_ap_change', delta: -1 },
@@ -1070,7 +1084,7 @@ export const CHAPTER_LEESHA_2: ChapterDefinition = {
           {
             id: 'explore_forest',
             label: "Explorer la forêt (risqué mais prometteur)",
-            hint: "+1 Rune de Pierre en réserve, -2 HP (blessure dans les ronces)",
+            hint: "+1 Rune de Pierre en réserve, -2 PV (blessure dans les ronces)",
             effects: [
               { type: 'bonus_reserve_ward', wardType: 'stone' },
               { type: 'hero_hp_change', delta: -2 },
@@ -1080,7 +1094,7 @@ export const CHAPTER_LEESHA_2: ChapterDefinition = {
           {
             id: 'fortify_village',
             label: "Rester au village et renforcer les défenses",
-            hint: "+1 Rune de Feu à Le Creux du Coupeur",
+            hint: "+1 Rune de Feu au Creux du Coupeur",
             effects: [
               { type: 'bonus_ward', wardType: 'fire', locationId: 'cutters_hollow' },
             ],
@@ -1091,7 +1105,7 @@ export const CHAPTER_LEESHA_2: ChapterDefinition = {
     {
       dayNumber: 3,
       dialogueNodes: [{
-        id: 'l2_day3', background: 'forest_village',
+        id: 'l2_day3', background: 'herbalist_hut',
         lines: [
           { speaker: 'narrator', text: "Dernière nuit. Les chtoniens sont de plus en plus agressifs, comme s'ils sentaient la faiblesse du village." },
           { speaker: 'leesha_young', text: "J'ai trouvé quelque chose dans les notes de Bruna. Une recette d'onguent qui renforce temporairement les runes.", emotion: 'hopeful' },
@@ -1109,7 +1123,7 @@ export const CHAPTER_LEESHA_2: ChapterDefinition = {
           {
             id: 'keep_herbs',
             label: "Garder les herbes pour les soins",
-            hint: "+4 HP héros + +2 Pop au village",
+            hint: "+4 PV et +2 Pop au village",
             effects: [
               { type: 'hero_hp_change', delta: 4 },
               { type: 'modify_population', locationId: 'cutters_hollow', delta: 2 },
@@ -1121,19 +1135,19 @@ export const CHAPTER_LEESHA_2: ChapterDefinition = {
   ],
 
   victoryDialogue: [{
-    id: 'l2_victory', background: 'dawn_victory',
+    id: 'l2_victory', background: 'sunrise_village',
     lines: [
       { speaker: 'narrator', text: "L'aube se lève. Le Creux du Coupeur tient debout." },
       { speaker: 'narrator', text: "Les villageois regardent Leesha différemment maintenant. Plus de méfiance. Du respect." },
       { speaker: 'leesha_young', text: "Bruna... j'espère que vous seriez fière.", emotion: 'sad' },
-      { speaker: 'narrator', text: "Leesha Paper. L'herboriste de Le Creux du Coupeur. La protectrice." },
+      { speaker: 'narrator', text: "Leesha Paper. L'herboriste du Creux du Coupeur. La protectrice." },
     ],
   }],
 
   defeatDialogue: [{
-    id: 'l2_defeat', background: 'village_burning',
+    id: 'l2_defeat', background: 'forest_burning',
     lines: [
-      { speaker: 'narrator', text: "Les runes de Le Creux du Coupeur cèdent. Les démons de bois envahissent le village dans un fracas d'arbres brisés." },
+      { speaker: 'narrator', text: "Les runes du Creux du Coupeur cèdent. Les démons de bois envahissent le village dans un fracas d'arbres brisés." },
       { speaker: 'leesha_young', text: "Non... NON !", emotion: 'angry' },
       { speaker: 'narrator', text: "Leesha fuit avec les survivants. Bruna est partie, et maintenant le village aussi." },
       { speaker: 'narrator', text: "Chapitre 6 — Échec" },
@@ -1154,6 +1168,7 @@ export const CHAPTER_JARDIR_2: ChapterDefinition = {
   heroId: 'jardir_young',
   nightCount: 3,
   startingNightNumber: 4,
+  demonsPerWave: 3,
   startingPresence: 'desert_spear',
   hiddenLocations: ['lakton'] as any,
   availableWards: ['stone', 'wind', 'fire'] as WardType[],
@@ -1182,7 +1197,7 @@ export const CHAPTER_JARDIR_2: ChapterDefinition = {
       nextNodeId: 'j2_intro_2',
     },
     {
-      id: 'j2_intro_2', background: 'maze',
+      id: 'j2_intro_2', background: 'labyrinth_corridor',
       lines: [
         { speaker: 'drillmaster', text: "Le Sharum Ka est mort. Les hommes paniquent. Sans commandant, le Labyrinthe tombera cette nuit.", emotion: 'angry' },
         { speaker: 'jardir_young', text: "Alors je prendrai le commandement.", emotion: 'determined' },
@@ -1194,7 +1209,7 @@ export const CHAPTER_JARDIR_2: ChapterDefinition = {
     {
       id: 'j2_intro_3', background: 'maze',
       lines: [
-        { speaker: 'narrator', text: "Le drillmaster regarde Jardir. Il voit dans ses yeux la même flamme que chez les anciens Sharum Ka — ceux qui mouraient debout." },
+        { speaker: 'narrator', text: "Le maître instructeur regarde Jardir. Il voit dans ses yeux la même flamme que chez les anciens Sharum Ka — ceux qui mouraient debout." },
         { speaker: 'drillmaster', text: "Alors prouve-le. Tiens le Labyrinthe trois nuits, et les hommes te suivront.", emotion: 'neutral' },
         { speaker: 'jardir_young', text: "Trois nuits ? Je tiendrai le Labyrinthe jusqu'à ce qu'il n'y ait plus un seul démon sous Krasia.", emotion: 'determined' },
       ],
@@ -1205,7 +1220,7 @@ export const CHAPTER_JARDIR_2: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'j2_day1', background: 'maze',
+        id: 'j2_day1', background: 'labyrinth_corridor',
         lines: [
           { speaker: 'narrator', text: "La première nuit sous le commandement de Jardir. Les pertes ont été lourdes, mais le Labyrinthe tient." },
           { speaker: 'jardir_young', text: "Les runes de l'Aile Ouest sont faibles. Les chtoniens de pierre les fracturent à chaque assaut.", emotion: 'determined' },
@@ -1215,7 +1230,7 @@ export const CHAPTER_JARDIR_2: ChapterDefinition = {
           {
             id: 'reinforce_west',
             label: "Envoyer les nie'Sharum renforcer l'Aile Ouest",
-            hint: "+1 Rune de Pierre à l'Aile Ouest, -1 AP",
+            hint: "+1 Rune de Pierre à l'Aile Ouest, -1 PA",
             effects: [
               { type: 'bonus_ward', wardType: 'stone', locationId: 'cutters_hollow' },
               { type: 'hero_ap_change', delta: -1 },
@@ -1224,7 +1239,7 @@ export const CHAPTER_JARDIR_2: ChapterDefinition = {
           {
             id: 'evacuate_wounded',
             label: "Évacuer les blessés vers le Cœur du Labyrinthe",
-            hint: "+2 Population au Cœur du Labyrinthe",
+            hint: "+2 Pop au Cœur du Labyrinthe",
             effects: [
               { type: 'modify_population', locationId: 'desert_spear', delta: 2 },
             ],
@@ -1245,7 +1260,7 @@ export const CHAPTER_JARDIR_2: ChapterDefinition = {
           {
             id: 'trap_passage',
             label: "Descendre piéger le passage avec des runes de feu",
-            hint: "+1 Rune de Feu à la Fosse, -2 HP (embuscade de chtoniens)",
+            hint: "+1 Rune de Feu à la Fosse, -2 PV (embuscade de chtoniens)",
             effects: [
               { type: 'bonus_ward', wardType: 'fire', locationId: 'miln' },
               { type: 'hero_hp_change', delta: -2 },
@@ -1267,7 +1282,7 @@ export const CHAPTER_JARDIR_2: ChapterDefinition = {
 
   victoryDialogue: [
     {
-      id: 'j2_victory_1', background: 'dawn_victory',
+      id: 'j2_victory_1', background: 'krasia_camp',
       lines: [
         { speaker: 'narrator', text: "Trois nuits. Le Labyrinthe tient. Et les guerriers Sharum regardent Jardir avec un respect nouveau." },
         { speaker: 'drillmaster', text: "J'ai combattu sous trois Sharum Ka. Aucun n'avait ton feu, gamin.", emotion: 'hopeful' },
@@ -1278,7 +1293,7 @@ export const CHAPTER_JARDIR_2: ChapterDefinition = {
     {
       id: 'j2_victory_2', background: 'krasia',
       lines: [
-        { speaker: 'narrator', text: "Le lendemain, devant les guerriers assemblés, le Andrah proclame Ahmann Jardir Sharum Ka de Fort Krasia." },
+        { speaker: 'narrator', text: "Le lendemain, devant les guerriers assemblés, l'Andrah proclame Ahmann Jardir Sharum Ka de Fort Krasia." },
         { speaker: 'narrator', text: "Le plus jeune commandant de l'histoire de Krasia. L'homme qui tiendra le Labyrinthe contre les forces de Nie." },
         { speaker: 'jardir_young', text: "Un jour, nous ne défendrons plus. Un jour, nous attaquerons.", emotion: 'determined' },
       ],
@@ -1286,7 +1301,7 @@ export const CHAPTER_JARDIR_2: ChapterDefinition = {
   ],
 
   defeatDialogue: [{
-    id: 'j2_defeat', background: 'village_burning',
+    id: 'j2_defeat', background: 'labyrinth_corridor',
     lines: [
       { speaker: 'narrator', text: "Le Labyrinthe s'effondre. Les chtoniens submergent les guerriers, couloir après couloir." },
       { speaker: 'drillmaster', text: "Repli ! REPLI ! Scellez les tunnels !", emotion: 'scared' },
@@ -1310,6 +1325,8 @@ export const CHAPTER_ROJER_2: ChapterDefinition = {
   heroId: 'rojer_young',
   nightCount: 3,
   startingNightNumber: 4,
+  demonsPerWave: 4,
+  demonStrength: -1,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['desert_spear'] as any,
   availableWards: ['stone', 'wind', 'fire'] as WardType[],
@@ -1323,7 +1340,9 @@ export const CHAPTER_ROJER_2: ChapterDefinition = {
   preplacedWards: [
     { locationId: 'cutters_hollow', ward: 'stone' },
     { locationId: 'cutters_hollow', ward: 'fire' },
-    { locationId: 'lakton', ward: 'wind' },
+    { locationId: 'lakton', ward: 'stone' },
+    { locationId: 'miln', ward: 'stone' },
+    { locationId: 'miln', ward: 'stone' },
   ],
 
   introDialogue: [
@@ -1376,7 +1395,7 @@ export const CHAPTER_ROJER_2: ChapterDefinition = {
           {
             id: 'play_for_room',
             label: "Jouer pour payer sa chambre",
-            hint: "+2 Population à l'Auberge (voyageurs attirés), -1 AP (épuisement nerveux)",
+            hint: "+2 Pop à l'Auberge (voyageurs attirés), -1 PA (épuisement nerveux)",
             effects: [
               { type: 'modify_population', locationId: 'cutters_hollow', delta: 2 },
               { type: 'hero_ap_change', delta: -1 },
@@ -1384,7 +1403,7 @@ export const CHAPTER_ROJER_2: ChapterDefinition = {
           },
           {
             id: 'leave_inn',
-            label: "Partir sur les routes avec le luth d'Arrick",
+            label: "Partir sur les routes avec le violon d'Arrick",
             hint: "+1 Rune de Vent en réserve (trouvé dans les affaires d'Arrick)",
             effects: [
               { type: 'bonus_reserve_ward', wardType: 'wind' },
@@ -1406,7 +1425,7 @@ export const CHAPTER_ROJER_2: ChapterDefinition = {
           {
             id: 'practice_music',
             label: "S'exercer près des limites de la rune",
-            hint: "Force des démons -1 cette nuit (musique apaisante), mais -2 HP",
+            hint: "Force des démons -1 cette nuit (musique apaisante), mais -2 PV",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'hero_hp_change', delta: -2 },
@@ -1427,10 +1446,10 @@ export const CHAPTER_ROJER_2: ChapterDefinition = {
 
   victoryDialogue: [
     {
-      id: 'r2_victory_1', background: 'dawn_victory',
+      id: 'r2_victory_1', background: 'destroyed_riverbridge',
       lines: [
         { speaker: 'narrator', text: "L'aube se lève sur Pont-de-Rivière. Rojer est vivant. Seul, mais vivant." },
-        { speaker: 'narrator', text: "Dans sa main, le luth d'Arrick. Les cordes vibrent encore du dernier accord qu'il a joué pour repousser un démon de vent." },
+        { speaker: 'narrator', text: "Dans sa main, le violon d'Arrick. Les cordes vibrent encore du dernier accord qu'il a joué pour repousser un démon de vent." },
         { speaker: 'rojer_young', text: "Vous m'avez tout appris, maître. Même si vous ne le saviez pas.", emotion: 'sad' },
       ],
       nextNodeId: 'r2_victory_2',
@@ -1446,11 +1465,11 @@ export const CHAPTER_ROJER_2: ChapterDefinition = {
   ],
 
   defeatDialogue: [{
-    id: 'r2_defeat', background: 'village_burning',
+    id: 'r2_defeat', background: 'demon_attack_house',
     lines: [
       { speaker: 'narrator', text: "Les runes cèdent. Les chtoniens déferlent sur Pont-de-Rivière." },
       { speaker: 'rojer_young', text: "Non ! Pas encore ! Pas comme quand j'étais enfant !", emotion: 'scared' },
-      { speaker: 'narrator', text: "Rojer court dans la nuit, serrant le luth d'Arrick contre sa poitrine. L'histoire se répète : un enfant seul dans le noir." },
+      { speaker: 'narrator', text: "Rojer court dans la nuit, serrant le violon d'Arrick contre sa poitrine. L'histoire se répète : un enfant seul dans le noir." },
       { speaker: 'narrator', text: "Chapitre 8 — Échec" },
     ],
   }],
@@ -1469,9 +1488,10 @@ export const CHAPTER_ARLEN_3: ChapterDefinition = {
   heroId: 'arlen',
   nightCount: 4,
   startingNightNumber: 4,
+  demonsPerWave: 6,
+  demonStrength: -1,
   startingPresence: 'miln',
   hiddenLocations: [] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light'] as WardType[],
   fireCanKill: true,
   locationOverrides: {
     miln: { name: 'Fort Miln', startPop: 8, terrain: 'mountain' as any },
@@ -1491,8 +1511,8 @@ export const CHAPTER_ARLEN_3: ChapterDefinition = {
     {
       id: 'a3_intro_1', background: 'miln',
       lines: [
-        { speaker: 'narrator', text: "Fort Miln. La cité libre du Nord. Arlen a grandi entre ces murs, formé par les Wardeurs de la Guilde — les meilleurs de Thesa." },
-        { speaker: 'narrator', text: "Il connaît maintenant des runes que personne à Ruisseau de Tibbet n'a jamais vus. Runes de lumière. Runes de feu qui brûlent au lieu de repousser. Des armes, pas juste des boucliers." },
+        { speaker: 'narrator', text: "Fort Miln. La cité libre du Nord. Arlen a grandi entre ces murs, formé par les Graveurs de la Guilde — les meilleurs de Thesa." },
+        { speaker: 'narrator', text: "Il connaît maintenant des runes que personne à Ruisseau de Tibbet n'a jamais vues. Runes de lumière. Runes de feu qui brûlent au lieu de repousser. Des armes, pas juste des boucliers." },
         { speaker: 'narrator', text: "Mais les murs de Miln l'étouffent. Arlen Bales n'est pas fait pour rester enfermé derrière des pierres, aussi runées soient-elles." },
       ],
       nextNodeId: 'a3_intro_2',
@@ -1508,7 +1528,7 @@ export const CHAPTER_ARLEN_3: ChapterDefinition = {
       nextNodeId: 'a3_intro_3',
     },
     {
-      id: 'a3_intro_3', background: 'road',
+      id: 'a3_intro_3', background: 'fort_miln',
       lines: [
         { speaker: 'narrator', text: "Arlen selle son cheval et quitte Fort Miln au petit matin. Devant lui, les plaines immenses de Thesa." },
         { speaker: 'narrator', text: "Il emporte ses runes, son courage, et une question qui ne le quitte jamais : pourquoi l'humanité se cache-t-elle au lieu de se battre ?" },
@@ -1531,7 +1551,7 @@ export const CHAPTER_ARLEN_3: ChapterDefinition = {
           {
             id: 'help_refugees',
             label: "Aider les réfugiés à tracer des runes",
-            hint: "+3 Pop au Relais de la Plaine, -1 AP",
+            hint: "+3 Pop au Relais de la Plaine, -1 PA",
             effects: [
               { type: 'modify_population', locationId: 'cutters_hollow', delta: 3 },
               { type: 'hero_ap_change', delta: -1 },
@@ -1551,7 +1571,7 @@ export const CHAPTER_ARLEN_3: ChapterDefinition = {
     {
       dayNumber: 2,
       dialogueNodes: [{
-        id: 'a3_day2', background: 'road',
+        id: 'a3_day2', background: 'messenger',
         lines: [
           { speaker: 'narrator', text: "La nuit précédente, quelque chose d'étrange s'est produit. Un démon de roche, plus grand que les autres, se dressait sur la colline au-dessus du campement." },
           { speaker: 'narrator', text: "Il manquait un bras. Et il regardait Arlen. Pas comme une proie — comme un ennemi qu'on reconnaît." },
@@ -1562,7 +1582,7 @@ export const CHAPTER_ARLEN_3: ChapterDefinition = {
           {
             id: 'study_one_arm',
             label: "Étudier les traces de One Arm, préparer un piège de lumière et feu",
-            hint: "+1 Rune de Feu en réserve, +1 Rune de Lumière en réserve, -1 AP",
+            hint: "+1 Rune de Feu en réserve, +1 Rune de Lumière en réserve, -1 PA",
             effects: [
               { type: 'bonus_reserve_ward', wardType: 'fire' },
               { type: 'bonus_reserve_ward', wardType: 'light' },
@@ -1596,7 +1616,7 @@ export const CHAPTER_ARLEN_3: ChapterDefinition = {
           {
             id: 'retrace_all',
             label: "Renforcer toutes les runes pour la dernière nuit",
-            hint: "+1 Rune de Vent et +1 Rune de Pierre à l'Avant-Poste, -2 HP",
+            hint: "+1 Rune de Vent et +1 Rune de Pierre à l'Avant-Poste, -2 PV",
             effects: [
               { type: 'bonus_ward', wardType: 'wind', locationId: 'desert_spear' },
               { type: 'bonus_ward', wardType: 'stone', locationId: 'desert_spear' },
@@ -1621,14 +1641,14 @@ export const CHAPTER_ARLEN_3: ChapterDefinition = {
         lines: [
           { speaker: 'narrator', text: "Dans la bibliothèque du dernier relais, Arlen trouve un vieux parchemin oublié entre les pierres du mur." },
           { speaker: 'narrator', text: "Un fragment de carte. Des symboles qu'il ne reconnaît pas. Et un nom, à moitié effacé : Soleil d'Anoch." },
-          { speaker: 'arlen', text: "Soleil d'Anoch... Une cité perdue ? Il y a des runes dessinés ici que je n'ai jamais vus nulle part.", emotion: 'hopeful' },
+          { speaker: 'arlen', text: "Soleil d'Anoch... Une cité perdue ? Il y a des runes dessinées ici que je n'ai jamais vues nulle part.", emotion: 'hopeful' },
           { speaker: 'narrator', text: "Arlen ne dort plus cette nuit-là. Il recopie chaque symbole, chaque fragment. Quelque chose l'appelle dans ces ruines oubliées." },
         ],
         choices: [
           {
             id: 'study_map',
             label: "Passer la nuit à étudier le fragment de carte",
-            hint: "Force des démons -1 (runes anciens copiés sur le cercle), -2 HP (nuit blanche)",
+            hint: "Force des démons -1 (runes anciennes copiées sur le cercle), -2 PV (nuit blanche)",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'hero_hp_change', delta: -2 },
@@ -1670,7 +1690,7 @@ export const CHAPTER_ARLEN_3: ChapterDefinition = {
   ],
 
   defeatDialogue: [{
-    id: 'a3_defeat', background: 'village_burning',
+    id: 'a3_defeat', background: 'stone_circle_camp',
     lines: [
       { speaker: 'narrator', text: "Les runes cèdent dans la nuit. Sans abri, sur la route ouverte, les chtoniens convergent. One Arm mène la charge." },
       { speaker: 'arlen', text: "Non... Il y avait une erreur dans le tracé. UNE erreur...", emotion: 'angry' },
@@ -1693,9 +1713,10 @@ export const CHAPTER_LEESHA_3: ChapterDefinition = {
   heroId: 'leesha',
   nightCount: 3,
   startingNightNumber: 5,
+  demonsPerWave: 5,
+  demonStrength: 1,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['desert_spear'] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light'] as WardType[],
   fireCanKill: true,
   locationOverrides: {
     cutters_hollow: { name: 'Route de l\'Ouest', startPop: 6, terrain: 'plains' as any },
@@ -1732,7 +1753,7 @@ export const CHAPTER_LEESHA_3: ChapterDefinition = {
       nextNodeId: 'l3_intro_3',
     },
     {
-      id: 'l3_intro_3', background: 'village_sunset',
+      id: 'l3_intro_3', background: 'refugee_camp_night',
       lines: [
         { speaker: 'narrator', text: "Au crépuscule, un son étrange flotte dans l'air. Un violon. Quelqu'un joue près du campement des réfugiés." },
         { speaker: 'narrator', text: "Un jeune homme aux cheveux roux, la main gauche mutilée, joue avec une grâce qui semble impossible vu ses blessures." },
@@ -1746,9 +1767,9 @@ export const CHAPTER_LEESHA_3: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'l3_day1', background: 'road',
+        id: 'l3_day1', background: 'refugee_camp_night',
         lines: [
-          { speaker: 'narrator', text: "Première nuit sur la route. Leesha a tenu le campement, mais les runes tracés à la hâte ont failli céder au nord." },
+          { speaker: 'narrator', text: "Première nuit sur la route. Leesha a tenu le campement, mais les runes tracées à la hâte ont failli céder au nord." },
           { speaker: 'leesha', text: "Ce garçon au violon... Quand il jouait, j'ai vu les chtoniens de vent hésiter. S'arrêter. Comme s'ils écoutaient.", emotion: 'hopeful' },
           { speaker: 'rojer', text: "Rojer Halfgrip. Jongleur. Et oui, les démons écoutent. Ils n'aiment pas quand je m'arrête.", emotion: 'neutral' },
           { speaker: 'leesha', text: "Ce n'est pas possible. La musique n'a aucun effet sur les chtoniens. Aucun texte de Bruna ne mentionne—", emotion: 'scared' },
@@ -1758,7 +1779,7 @@ export const CHAPTER_LEESHA_3: ChapterDefinition = {
           {
             id: 'study_rojer',
             label: "Observer Rojer jouer ce soir et noter les réactions des démons",
-            hint: "Force démons -1 (la musique perturbe), -1 AP (nuit d'observation)",
+            hint: "Force démons -1 (la musique perturbe), -1 PA (nuit d'observation)",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'hero_ap_change', delta: -1 },
@@ -1783,15 +1804,15 @@ export const CHAPTER_LEESHA_3: ChapterDefinition = {
         id: 'l3_day2', background: 'angiers_archives',
         lines: [
           { speaker: 'narrator', text: "Angiers est en vue. Leesha passe la matinée dans les archives de l'Académie, feuilletant des textes que personne n'a lus depuis des générations." },
-          { speaker: 'leesha', text: "Les runes de lumière... Ils ne sont pas dans les livres de Bruna. Ils sont ici, dans les archives d'Angiers. Quelqu'un les a cachés.", emotion: 'hopeful' },
-          { speaker: 'narrator', text: "Les runes de lumière. Ils ne repoussent pas — ils éclairent ce que les autres runes ne voient pas. Ils révèlent la faiblesse des chtoniens." },
+          { speaker: 'leesha', text: "Les runes de lumière... Elles ne sont pas dans les livres de Bruna. Elles sont ici, dans les archives d'Angiers. Quelqu'un les a cachées.", emotion: 'hopeful' },
+          { speaker: 'narrator', text: "Les runes de lumière. Elles ne repoussent pas — elles éclairent ce que les autres runes ne voient pas. Elles révèlent la faiblesse des chtoniens." },
           { speaker: 'leesha', text: "C'est la pièce manquante. Avec la lumière, le feu et la pierre ne sont plus des murs. Ce sont des armes.", emotion: 'determined' },
         ],
         choices: [
           {
             id: 'deep_study',
             label: "Rester aux archives et maîtriser les runes de lumière",
-            hint: "+1 Rune de Lumière aux Portes d'Angiers, +1 Rune de Lumière en réserve, -2 HP (épuisement)",
+            hint: "+1 Rune de Lumière aux Portes d'Angiers, +1 Rune de Lumière en réserve, -2 PV (épuisement)",
             effects: [
               { type: 'bonus_ward', wardType: 'light', locationId: 'lakton' },
               { type: 'bonus_reserve_ward', wardType: 'light' },
@@ -1813,7 +1834,7 @@ export const CHAPTER_LEESHA_3: ChapterDefinition = {
     {
       dayNumber: 3,
       dialogueNodes: [{
-        id: 'l3_day3', background: 'village_sunset',
+        id: 'l3_day3', background: 'refugee_camp_night',
         lines: [
           { speaker: 'narrator', text: "Ce garçon avec son violon... les démons l'écoutent. C'est impossible. Et pourtant, Leesha l'a vu de ses propres yeux." },
           { speaker: 'leesha', text: "Rojer, ta musique n'est pas de la magie. C'est de la physique des runes appliquée au son. Les vibrations interfèrent avec leur essence.", emotion: 'hopeful' },
@@ -1824,7 +1845,7 @@ export const CHAPTER_LEESHA_3: ChapterDefinition = {
           {
             id: 'combine_music_light',
             label: "Combiner la musique de Rojer et les runes de lumière",
-            hint: "Force démons -1, +1 Rune de Lumière à la Route, mais -2 HP",
+            hint: "Force démons -1, +1 Rune de Lumière à la Route, mais -2 PV",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'bonus_ward', wardType: 'light', locationId: 'cutters_hollow' },
@@ -1834,7 +1855,7 @@ export const CHAPTER_LEESHA_3: ChapterDefinition = {
           {
             id: 'safe_last_night',
             label: "Chacun de son côté — défenses classiques",
-            hint: "+3 HP, +2 Bois aux Portes d'Angiers",
+            hint: "+3 PV, +2 Bois aux Portes d'Angiers",
             effects: [
               { type: 'hero_hp_change', delta: 3 },
               { type: 'add_resources', locationId: 'lakton', resource: 'wood', amount: 2 },
@@ -1847,10 +1868,10 @@ export const CHAPTER_LEESHA_3: ChapterDefinition = {
 
   victoryDialogue: [
     {
-      id: 'l3_victory_1', background: 'dawn_victory',
+      id: 'l3_victory_1', background: 'angiers_woods',
       lines: [
         { speaker: 'narrator', text: "L'aube sur Angiers. Les murs de la cité se dressent, couverts de runes millénaires. Et derrière eux, les archives qui contiennent les secrets de l'ancien monde." },
-        { speaker: 'leesha', text: "Les runes de lumière changent tout. Ils ne protègent pas — ils révèlent. Et ce qu'ils révèlent, on peut le détruire.", emotion: 'determined' },
+        { speaker: 'leesha', text: "Les runes de lumière changent tout. Elles ne protègent pas — elles révèlent. Et ce qu'elles révèlent, on peut le détruire.", emotion: 'determined' },
       ],
       nextNodeId: 'l3_victory_2',
     },
@@ -1858,7 +1879,7 @@ export const CHAPTER_LEESHA_3: ChapterDefinition = {
       id: 'l3_victory_2', background: 'road',
       lines: [
         { speaker: 'rojer', text: "Alors, herboriste. Où va-t-on maintenant ?", emotion: 'neutral' },
-        { speaker: 'leesha', text: "Je retourne à Le Creux du Coupeur. Mon village a besoin de ce que j'ai appris ici. Tu viens ?", emotion: 'determined' },
+        { speaker: 'leesha', text: "Je retourne au Creux du Coupeur. Mon village a besoin de ce que j'ai appris ici. Tu viens ?", emotion: 'determined' },
         { speaker: 'rojer', text: "Pourquoi pas. La route est plus sûre à deux.", emotion: 'hopeful' },
         { speaker: 'narrator', text: "Leesha Paper et Rojer Halfgrip. L'herboriste et le jongleur. Deux chemins qui se croisent — et qui ne se sépareront plus." },
       ],
@@ -1866,11 +1887,11 @@ export const CHAPTER_LEESHA_3: ChapterDefinition = {
   ],
 
   defeatDialogue: [{
-    id: 'l3_defeat', background: 'village_burning',
+    id: 'l3_defeat', background: 'refugee_camp_night',
     lines: [
       { speaker: 'narrator', text: "Les runes du campement cèdent sur la route d'Angiers. Les réfugiés hurlent dans la nuit." },
-      { speaker: 'leesha', text: "Non... J'aurais dû rester à Le Creux du Coupeur. J'aurais dû...", emotion: 'sad' },
-      { speaker: 'narrator', text: "La route vers Angiers est jonchée de promesses brisées. Et les runes de lumière resteront dans les archives, oubliés." },
+      { speaker: 'leesha', text: "Non... J'aurais dû rester au Creux du Coupeur. J'aurais dû...", emotion: 'sad' },
+      { speaker: 'narrator', text: "La route vers Angiers est jonchée de promesses brisées. Et les runes de lumière resteront dans les archives, oubliées." },
       { speaker: 'narrator', text: "Chapitre 10 — Échec" },
     ],
   }],
@@ -1889,9 +1910,9 @@ export const CHAPTER_JARDIR_3: ChapterDefinition = {
   heroId: 'jardir',
   nightCount: 3,
   startingNightNumber: 5,
+  demonsPerWave: 9,
   startingPresence: 'desert_spear',
   hiddenLocations: ['lakton'] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light'] as WardType[],
   fireCanKill: true,
   locationOverrides: {
     desert_spear: { name: 'Cœur du Labyrinthe', startPop: 7, terrain: 'underground' as any },
@@ -1909,7 +1930,7 @@ export const CHAPTER_JARDIR_3: ChapterDefinition = {
 
   introDialogue: [
     {
-      id: 'j3_intro_1', background: 'maze',
+      id: 'j3_intro_1', background: 'labyrinth_corridor',
       lines: [
         { speaker: 'narrator', text: "Le Labyrinthe gronde. Depuis des semaines, les chtoniens poussent plus profond, plus fort. Les Sharum reculent, couloir après couloir." },
         { speaker: 'narrator', text: "Le Sharum Ka Jardir tient la ligne. Mais les pertes s'accumulent, et les guerriers murmurent que les démons préparent quelque chose." },
@@ -1941,9 +1962,9 @@ export const CHAPTER_JARDIR_3: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'j3_day1', background: 'maze',
+        id: 'j3_day1', background: 'kaji_spear',
         lines: [
-          { speaker: 'narrator', text: "La lance a tué un chtonien de flamme. Pas repoussé — tué. Son corps s'est dissous en fumée noire, et il n'est pas remonté du sol." },
+          { speaker: 'narrator', text: "La lance a tué un démon de feu. Pas repoussé — tué. Son corps s'est dissous en fumée noire, et il n'est pas remonté du sol." },
           { speaker: 'jardir', text: "Les guerriers ont vu. Pour la première fois, un démon est mort dans le Labyrinthe. Mort pour de vrai.", emotion: 'determined' },
           { speaker: 'drillmaster', text: "Les hommes sont galvanisés. Mais la brèche ouest s'élargit. Il faut choisir où concentrer nos forces.", emotion: 'neutral' },
         ],
@@ -1951,7 +1972,7 @@ export const CHAPTER_JARDIR_3: ChapterDefinition = {
           {
             id: 'seal_breach',
             label: "Sceller la brèche ouest avec des runes de lumière",
-            hint: "+1 Rune de Lumière à la Brèche, -1 AP",
+            hint: "+1 Rune de Lumière à la Brèche, -1 PA",
             effects: [
               { type: 'bonus_ward', wardType: 'light', locationId: 'cutters_hollow' },
               { type: 'hero_ap_change', delta: -1 },
@@ -1986,7 +2007,7 @@ export const CHAPTER_JARDIR_3: ChapterDefinition = {
           {
             id: 'listen_inevera',
             label: "Écouter les prophéties d'Inevera",
-            hint: "+1 Rune de Lumière en réserve (secret des dama'ting), -2 HP (rituel douloureux)",
+            hint: "+1 Rune de Lumière en réserve (secret des dama'ting), -2 PV (rituel douloureux)",
             effects: [
               { type: 'bonus_reserve_ward', wardType: 'light' },
               { type: 'hero_hp_change', delta: -2 },
@@ -2018,7 +2039,7 @@ export const CHAPTER_JARDIR_3: ChapterDefinition = {
           {
             id: 'hunt_demons',
             label: "Descendre chasser les démons avec la Lance de Kaji",
-            hint: "-3 HP (combat brutal), mais -1 démon par vague",
+            hint: "-3 PV (combat brutal), mais -1 démon par vague",
             effects: [
               { type: 'hero_hp_change', delta: -3 },
               { type: 'extra_demons', count: -1 },
@@ -2041,7 +2062,7 @@ export const CHAPTER_JARDIR_3: ChapterDefinition = {
 
   victoryDialogue: [
     {
-      id: 'j3_victory_1', background: 'dawn_victory',
+      id: 'j3_victory_1', background: 'krasia_camp',
       lines: [
         { speaker: 'narrator', text: "Le Labyrinthe tient. Et cette fois, les chtoniens ne se sont pas simplement retirés — certains sont morts. Définitivement." },
         { speaker: 'jardir', text: "Les guerriers ont vu ce que la Lance peut faire. Ils n'ont plus peur. Ils ont faim.", emotion: 'determined' },
@@ -2060,7 +2081,7 @@ export const CHAPTER_JARDIR_3: ChapterDefinition = {
   ],
 
   defeatDialogue: [{
-    id: 'j3_defeat', background: 'village_burning',
+    id: 'j3_defeat', background: 'labyrinth_corridor',
     lines: [
       { speaker: 'narrator', text: "Le Labyrinthe s'effondre sous l'assaut. La Lance de Kaji brille dans le noir, mais un homme seul ne peut pas tenir contre une armée." },
       { speaker: 'jardir', text: "Everam... Pas maintenant. Pas comme ça.", emotion: 'angry' },
@@ -2083,9 +2104,10 @@ export const CHAPTER_ROJER_3: ChapterDefinition = {
   heroId: 'rojer',
   nightCount: 3,
   startingNightNumber: 5,
+  demonsPerWave: 4,
+  demonStrength: 1,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['desert_spear'] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light'] as WardType[],
   fireCanKill: true,
   locationOverrides: {
     cutters_hollow: { name: 'Clairière du Camp', startPop: 5, terrain: 'forest' as any },
@@ -2103,9 +2125,9 @@ export const CHAPTER_ROJER_3: ChapterDefinition = {
 
   introDialogue: [
     {
-      id: 'r3_intro_1', background: 'road',
+      id: 'r3_intro_1', background: 'angiers_woods',
       lines: [
-        { speaker: 'narrator', text: "Rojer Halfgrip marche seul depuis des semaines. De village en village, il joue pour payer son repas et un abri runeé pour la nuit." },
+        { speaker: 'narrator', text: "À la sortie d'Angiers, Rojer a promis à Leesha de la suivre jusqu'au Creux du Coupeur. Elle soigne les réfugiés sur la route. Lui, il joue pour payer leur repas et un abri runé." },
         { speaker: 'narrator', text: "Mais sa musique a changé. Ce n'est plus du divertissement. C'est devenu autre chose — quelque chose que même Rojer ne comprend pas entièrement." },
         { speaker: 'rojer', text: "Chaque type de démon réagit à une mélodie différente. Les chtoniens de vent fuient les aigus. Ceux de flamme ralentissent avec les graves.", emotion: 'hopeful' },
       ],
@@ -2114,19 +2136,19 @@ export const CHAPTER_ROJER_3: ChapterDefinition = {
     {
       id: 'r3_intro_2', background: 'inn',
       lines: [
-        { speaker: 'narrator', text: "À Boisrouge, un petit village forestier, les habitants supplient Rojer de rester. Leur wardeur est mort. Les runes s'effacent." },
+        { speaker: 'narrator', text: "À Boisrouge, un petit village forestier, les habitants supplient Rojer de rester. Leur graveur de runes est mort. Les runes s'effacent." },
         { speaker: 'refugee', text: "Jouez pour nous, Jongleur. Votre musique les tient à distance. Restez, je vous en prie.", emotion: 'scared' },
         { speaker: 'rojer', text: "Je ne peux pas rester éternellement. Mais je peux rester quelques nuits. Le temps de comprendre.", emotion: 'determined' },
       ],
       nextNodeId: 'r3_intro_3',
     },
     {
-      id: 'r3_intro_3', background: 'forest_village',
+      id: 'r3_intro_3', background: 'inn_jongleur',
       lines: [
-        { speaker: 'narrator', text: "Le soir, une femme arrive au village. Grande, brune, le regard intelligent. Elle porte un sac d'herboriste et un journal usé." },
-        { speaker: 'leesha', text: "Je suis Leesha Paper, herboriste de Le Creux du Coupeur. Avez-vous des blessés ?", emotion: 'determined' },
-        { speaker: 'rojer', text: "L'herboriste dont tout le monde parle ? Celle qui trace des runes comme personne ?", emotion: 'hopeful' },
-        { speaker: 'narrator', text: "Leurs chemins se croisent. La nuit tombe. Et les démons arrivent." },
+        { speaker: 'narrator', text: "Leesha le rejoint à la tombée du jour, son sac d'herboriste à l'épaule et un carnet usé sous le bras. Elle a passé l'après-midi au chevet des blessés." },
+        { speaker: 'leesha', text: "Deux fractures, une fièvre, et plus une seule rune solide dans tout le village. Tu as promis de rester, n'est-ce pas ?", emotion: 'determined' },
+        { speaker: 'rojer', text: "Quelques nuits. Tu retraces leurs runes, je tiens les démons à distance. On arrivera au Creux un peu plus tard, voilà tout.", emotion: 'hopeful' },
+        { speaker: 'narrator', text: "Elle soupire, puis sort ses pinceaux. La nuit tombe. Et les démons arrivent." },
       ],
     },
   ],
@@ -2147,7 +2169,7 @@ export const CHAPTER_ROJER_3: ChapterDefinition = {
           {
             id: 'practice_stone_melody',
             label: "Perfectionner la mélodie anti-pierre",
-            hint: "Force démons -1, -1 AP (entraînement intensif)",
+            hint: "Force démons -1, -1 PA (entraînement intensif)",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'hero_ap_change', delta: -1 },
@@ -2170,8 +2192,8 @@ export const CHAPTER_ROJER_3: ChapterDefinition = {
       dialogueNodes: [{
         id: 'r3_day2', background: 'forest_burning',
         lines: [
-          { speaker: 'narrator', text: "Leesha observe Rojer depuis deux nuits. Elle prend des notes. Elle mesure. Elle réfléchit." },
-          { speaker: 'leesha', text: "Ta musique n'est pas de la magie, Rojer. C'est de la physique des runes appliquée au son. Les vibrations de tes cordes reproduisent les mêmes fréquences que les runes.", emotion: 'hopeful' },
+          { speaker: 'narrator', text: "Depuis Angiers, Leesha prend des notes chaque fois que Rojer joue. Elle mesure. Elle compare. Ce soir, elle a rempli son carnet." },
+          { speaker: 'leesha', text: "À Angiers, je te disais que ta musique interférait avec les démons. Je me trompais de cible. Ce sont les runes qu'elle fait vibrer.", emotion: 'hopeful' },
           { speaker: 'rojer', text: "Donc je suis... une rune vivante ?", emotion: 'hopeful' },
           { speaker: 'leesha', text: "En quelque sorte. Et si on combine ta musique avec mes runes de lumière...", emotion: 'determined' },
         ],
@@ -2179,7 +2201,7 @@ export const CHAPTER_ROJER_3: ChapterDefinition = {
           {
             id: 'experiment_music_wards',
             label: "Tester la combinaison musique + runes de lumière",
-            hint: "+1 Rune de Lumière à la Clairière, +1 Rune de Lumière en réserve, -2 HP",
+            hint: "+1 Rune de Lumière à la Clairière, +1 Rune de Lumière en réserve, -2 PV",
             effects: [
               { type: 'bonus_ward', wardType: 'light', locationId: 'cutters_hollow' },
               { type: 'bonus_reserve_ward', wardType: 'light' },
@@ -2201,9 +2223,9 @@ export const CHAPTER_ROJER_3: ChapterDefinition = {
     {
       dayNumber: 3,
       dialogueNodes: [{
-        id: 'r3_day3', background: 'village_sunset',
+        id: 'r3_day3', background: 'inn_jongleur',
         lines: [
-          { speaker: 'narrator', text: "Dernière nuit à Boisrouge. Rojer et Leesha ont décidé de voyager ensemble vers Le Creux du Coupeur." },
+          { speaker: 'narrator', text: "Dernière nuit à Boisrouge. Rojer et Leesha ont décidé de voyager ensemble vers le Creux du Coupeur." },
           { speaker: 'rojer', text: "J'ai une mélodie pour chaque type de démon maintenant. Flamme, vent, pierre. Chacun a sa faiblesse sonore.", emotion: 'determined' },
           { speaker: 'leesha', text: "Et moi, j'ai les runes de lumière pour révéler ceux qui se cachent. Ensemble, on couvre tout.", emotion: 'determined' },
           { speaker: 'narrator', text: "La dernière nuit sera la plus dure. Les chtoniens semblent savoir que Rojer va partir. Ils sont furieux." },
@@ -2212,7 +2234,7 @@ export const CHAPTER_ROJER_3: ChapterDefinition = {
           {
             id: 'full_symphony',
             label: "Déployer toutes les mélodies en une symphonie coordonnée",
-            hint: "-1 démon par vague, -3 HP (effort surhumain sur les doigts)",
+            hint: "-1 démon par vague, -3 PV (effort surhumain sur les doigts)",
             effects: [
               { type: 'extra_demons', count: -1 },
               { type: 'hero_hp_change', delta: -3 },
@@ -2220,7 +2242,7 @@ export const CHAPTER_ROJER_3: ChapterDefinition = {
           },
           {
             id: 'defensive_duet',
-            label: "Défense classique : Rojer joue, Leesha warde",
+            label: "Défense classique : Rojer joue, Leesha grave",
             hint: "+1 Rune de Lumière à la Route, +1 Rune de Feu à la Clairière",
             effects: [
               { type: 'bonus_ward', wardType: 'light', locationId: 'miln' },
@@ -2234,7 +2256,7 @@ export const CHAPTER_ROJER_3: ChapterDefinition = {
 
   victoryDialogue: [
     {
-      id: 'r3_victory_1', background: 'dawn_victory',
+      id: 'r3_victory_1', background: 'sunrise_village',
       lines: [
         { speaker: 'narrator', text: "L'aube. Boisrouge tient. Et les villageois applaudissent le Jongleur qui a sauvé leur village trois nuits de suite." },
         { speaker: 'rojer', text: "Les démons ont leur musique. Et moi, j'ai la mienne. On verra qui joue le plus fort.", emotion: 'determined' },
@@ -2244,7 +2266,7 @@ export const CHAPTER_ROJER_3: ChapterDefinition = {
     {
       id: 'r3_victory_2', background: 'road',
       lines: [
-        { speaker: 'leesha', text: "Tu viens à Le Creux du Coupeur, alors ?", emotion: 'neutral' },
+        { speaker: 'leesha', text: "Tu viens au Creux du Coupeur, alors ?", emotion: 'neutral' },
         { speaker: 'rojer', text: "Pourquoi pas. Un village qui a une herboriste géniale et un jongleur dément ? Les chtoniens n'ont aucune chance.", emotion: 'hopeful' },
         { speaker: 'narrator', text: "Rojer Halfgrip. Le Jongleur dont les mélodies font trembler les démons. Il a trouvé sa voie — et une alliée." },
       ],
@@ -2275,9 +2297,10 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
   heroId: 'arlen',
   nightCount: 3,
   startingNightNumber: 6,
+  demonsPerWave: 4,
+  demonStrength: 1,
   startingPresence: 'miln',
   hiddenLocations: [] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -2297,16 +2320,16 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
 
   introDialogue: [
     {
-      id: 'a4_intro_1', background: 'road',
+      id: 'a4_intro_1', background: 'desert',
       lines: [
-        { speaker: 'narrator', text: "Le désert de Krasie. Du sable, du soleil, et la mort qui attend dans chaque ombre." },
+        { speaker: 'narrator', text: "Le désert de Krasia. Du sable, du soleil, et la mort qui attend dans chaque ombre." },
         { speaker: 'narrator', text: "Arlen a rassemblé tous les indices : le fragment de Lakton, les notes de la bibliothèque de Miln, les témoignages de marchands krasiens." },
-        { speaker: 'narrator', text: "Quelque part dans ce désert, Soleil d'Anoch attend. La cité perdue des anciens wardeurs." },
+        { speaker: 'narrator', text: "Quelque part dans ce désert, Soleil d'Anoch attend. La cité perdue des anciens graveurs de runes." },
       ],
       nextNodeId: 'a4_intro_2',
     },
     {
-      id: 'a4_intro_2', background: 'ruins',
+      id: 'a4_intro_2', background: 'desert',
       lines: [
         { speaker: 'arlen', text: "Le guide dit que personne ne revient du désert profond. Que les chtoniens du sable sont les pires de tous.", emotion: 'determined' },
         { speaker: 'narrator', text: "Un vieux Krasien nommé Abban — marchand, pas guerrier — a accepté de guider Arlen. Pour un prix exorbitant, bien sûr." },
@@ -2316,10 +2339,10 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
       nextNodeId: 'a4_intro_3',
     },
     {
-      id: 'a4_intro_3', background: 'village_sunset',
+      id: 'a4_intro_3', background: 'ruins',
       lines: [
         { speaker: 'narrator', text: "Des colonnes brisées émergent du sable. Des fragments de murs couverts de symboles à moitié effacés. Ce ne sont pas les grandes ruines — juste les avant-postes." },
-        { speaker: 'arlen', text: "Il y a des runes ici. Des runes d'os. Je n'en avais vu que dans des livres. Ils drainent la force vitale des démons.", emotion: 'hopeful' },
+        { speaker: 'arlen', text: "Il y a des runes ici. Des runes d'os. Je n'en avais vu que dans des livres. Elles drainent la force vitale des démons.", emotion: 'hopeful' },
         { speaker: 'narrator', text: "La nuit tombe sur le désert. Et dans le sable, quelque chose remue. Quelque chose de grand, de vieux, avec un bras en moins." },
       ],
     },
@@ -2339,7 +2362,7 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
           {
             id: 'study_bone_wards',
             label: "Étudier les runes d'os des ruines mineures",
-            hint: "+1 Rune d'Os en réserve, +1 Rune d'Os aux Ruines, -1 AP",
+            hint: "+1 Rune d'Os en réserve, +1 Rune d'Os aux Ruines, -1 PA",
             effects: [
               { type: 'bonus_reserve_ward', wardType: 'bone' },
               { type: 'bonus_ward', wardType: 'bone', locationId: 'cutters_hollow' },
@@ -2361,7 +2384,7 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
     {
       dayNumber: 2,
       dialogueNodes: [{
-        id: 'a4_day2', background: 'road',
+        id: 'a4_day2', background: 'desert',
         lines: [
           { speaker: 'narrator', text: "Les ruines mineures contiennent des fragments de carte. Arlen les assemble, fébrilement, sous le soleil brûlant." },
           { speaker: 'arlen', text: "Soleil d'Anoch est à deux jours au sud. Sous les dunes. L'entrée est enterrée mais elle est là.", emotion: 'hopeful' },
@@ -2372,7 +2395,7 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
           {
             id: 'convince_guide',
             label: "Convaincre le guide de rester une nuit de plus",
-            hint: "+2 Pop à l'Avant-Poste Krasien (le guide rallie des porteurs), -1 AP",
+            hint: "+2 Pop à l'Avant-Poste Krasien (le guide rallie des porteurs), -1 PA",
             effects: [
               { type: 'modify_population', locationId: 'desert_spear', delta: 2 },
               { type: 'hero_ap_change', delta: -1 },
@@ -2381,7 +2404,7 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
           {
             id: 'go_alone',
             label: "Partir seul vers le sud avec les fragments de carte",
-            hint: "+1 Rune de Feu en réserve, +1 Rune d'Os en réserve, -2 HP",
+            hint: "+1 Rune de Feu en réserve, +1 Rune d'Os en réserve, -2 PV",
             effects: [
               { type: 'bonus_reserve_ward', wardType: 'fire' },
               { type: 'bonus_reserve_ward', wardType: 'bone' },
@@ -2397,7 +2420,7 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
         id: 'a4_day3', background: 'ruins',
         lines: [
           { speaker: 'narrator', text: "La dernière nuit dans le désert. One Arm rôde. Arlen l'entend gratter le sable, tournant autour du campement comme un loup." },
-          { speaker: 'arlen', text: "Tu me veux, One Arm ? Viens me chercher. J'ai des runes d'os maintenant. Tu sais ce qu'ils font ?", emotion: 'angry' },
+          { speaker: 'arlen', text: "Tu me veux, One Arm ? Viens me chercher. J'ai des runes d'os maintenant. Tu sais ce qu'elles font ?", emotion: 'angry' },
           { speaker: 'narrator', text: "Le démon recule. Pour la première fois, c'est One Arm qui a peur." },
           { speaker: 'arlen', text: "C'est ça. Recule. La prochaine fois qu'on se croise, ce sera à Soleil d'Anoch. Et tu ne repartiras pas.", emotion: 'determined' },
         ],
@@ -2405,7 +2428,7 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
           {
             id: 'confront_one_arm',
             label: "Affronter One Arm avec les runes d'os",
-            hint: "-3 HP (combat féroce), Force démons -1, -1 démon par vague",
+            hint: "-3 PV (combat féroce), Force démons -1, -1 démon par vague",
             effects: [
               { type: 'hero_hp_change', delta: -3 },
               { type: 'demon_strength_bonus', bonus: -1 },
@@ -2429,7 +2452,7 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
 
   victoryDialogue: [
     {
-      id: 'a4_victory_1', background: 'dawn_victory',
+      id: 'a4_victory_1', background: 'desert',
       lines: [
         { speaker: 'narrator', text: "L'aube se lève sur le désert. Arlen a survécu. Et dans sa sacoche, la carte complète du Soleil d'Anoch." },
         { speaker: 'arlen', text: "Je sais où elle est. Sous les dunes, à deux jours au sud. L'entrée est marquée par un obélisque brisé.", emotion: 'determined' },
@@ -2439,7 +2462,7 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
     {
       id: 'a4_victory_2', background: 'road',
       lines: [
-        { speaker: 'narrator', text: "Les runes d'os changent tout. Ils ne repoussent pas — ils dévorent. Ils drainent la vie des démons comme une sangsue." },
+        { speaker: 'narrator', text: "Les runes d'os changent tout. Elles ne repoussent pas — elles dévorent. Elles drainent la vie des démons comme une sangsue." },
         { speaker: 'arlen', text: "Soleil d'Anoch m'attend. Les secrets des anciens sont là-bas. Et quand je les aurai... plus personne n'aura à se cacher.", emotion: 'hopeful' },
         { speaker: 'narrator', text: "Arlen Bales. Le Messager qui marche vers les ruines du monde — et vers sa propre transformation." },
       ],
@@ -2447,7 +2470,7 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
   ],
 
   defeatDialogue: [{
-    id: 'a4_defeat', background: 'village_burning',
+    id: 'a4_defeat', background: 'desert',
     lines: [
       { speaker: 'narrator', text: "Le sable engloutit le campement. One Arm mène la charge des chtoniens du désert. Il n'y a nulle part où fuir." },
       { speaker: 'arlen', text: "Le désert ne rend pas ses secrets... et il ne rend pas ses morts non plus.", emotion: 'angry' },
@@ -2459,7 +2482,7 @@ export const CHAPTER_ARLEN_4: ChapterDefinition = {
 
 // ============================================================
 // Chapter 14: Leesha 4 — Le Réseau de Wards
-// Leesha déploie sa théorie à grande échelle, découvre les wards d'os
+// Leesha déploie sa théorie à grande échelle, découvre les runes d'os
 // ============================================================
 
 export const CHAPTER_LEESHA_4: ChapterDefinition = {
@@ -2470,9 +2493,10 @@ export const CHAPTER_LEESHA_4: ChapterDefinition = {
   heroId: 'leesha',
   nightCount: 3,
   startingNightNumber: 6,
+  demonsPerWave: 5,
+  demonStrength: 3,
   startingPresence: 'cutters_hollow',
   hiddenLocations: [] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -2492,7 +2516,7 @@ export const CHAPTER_LEESHA_4: ChapterDefinition = {
 
   introDialogue: [
     {
-      id: 'l4_intro_1', background: 'forest_village',
+      id: 'l4_intro_1', background: 'herbalist_hut',
       lines: [
         { speaker: 'narrator', text: "Le Creux du Coupeur. Leesha est revenue d'Angiers avec les runes de lumière et une théorie qui pourrait tout changer." },
         { speaker: 'narrator', text: "Les runes ne sont pas des murs isolés. Ce sont les nœuds d'un réseau — et si on les connecte, l'énergie circule entre eux." },
@@ -2506,7 +2530,7 @@ export const CHAPTER_LEESHA_4: ChapterDefinition = {
         { speaker: 'narrator', text: "Dans les notes les plus cryptiques de Bruna — celles qu'elle n'avait jamais osé montrer — Leesha trouve des références aux runes d'os." },
         { speaker: 'leesha', text: "Des runes qui drainent la force vitale des démons... Bruna le savait. Mais elle avait trop peur pour les utiliser.", emotion: 'hopeful' },
         { speaker: 'leesha', text: "Les runes ne sont pas des murs. Ce sont des veines. L'énergie circule.", emotion: 'determined' },
-        { speaker: 'narrator', text: "La nuit tombe sur Le Creux du Coupeur. Le plus grand test de sa vie commence." },
+        { speaker: 'narrator', text: "La nuit tombe sur le Creux du Coupeur. Le plus grand test de sa vie commence." },
       ],
     },
   ],
@@ -2515,17 +2539,17 @@ export const CHAPTER_LEESHA_4: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'l4_day1', background: 'forest_village',
+        id: 'l4_day1', background: 'bone_runes',
         lines: [
-          { speaker: 'narrator', text: "Première nuit avec le réseau. Les runes ont tenu — et plus que tenu. Quand une rune faiblissait, les autres le soutenaient." },
-          { speaker: 'leesha', text: "Ça fonctionne. L'énergie se redistribue. Une rune qui cède ne crée plus de brèche — les voisins compensent.", emotion: 'hopeful' },
+          { speaker: 'narrator', text: "Première nuit avec le réseau. Les runes ont tenu — et plus que tenu. Quand une rune faiblissait, les autres la soutenaient." },
+          { speaker: 'leesha', text: "Ça fonctionne. L'énergie se redistribue. Une rune qui cède ne crée plus de brèche — ses voisines compensent.", emotion: 'hopeful' },
           { speaker: 'narrator', text: "Mais les chtoniens s'adaptent. Ils attaquent maintenant en plusieurs points simultanément, testant le réseau." },
         ],
         choices: [
           {
             id: 'extend_network',
             label: "Étendre le réseau à la Scierie et la Lisière",
-            hint: "+1 Rune de Lumière à la Scierie, +1 Rune de Lumière à la Lisière, -1 AP",
+            hint: "+1 Rune de Lumière à la Scierie, +1 Rune de Lumière à la Lisière, -1 PA",
             effects: [
               { type: 'bonus_ward', wardType: 'light', locationId: 'lakton' },
               { type: 'bonus_ward', wardType: 'light', locationId: 'desert_spear' },
@@ -2550,14 +2574,14 @@ export const CHAPTER_LEESHA_4: ChapterDefinition = {
         id: 'l4_day2', background: 'bone_runes',
         lines: [
           { speaker: 'narrator', text: "Leesha passe la journée dans l'atelier, les mains tachées d'encre noire, traçant des runes d'os pour la première fois." },
-          { speaker: 'leesha', text: "Bruna avait raison d'avoir peur. Les runes d'os ne sont pas comme les autres. Ils sont... vivants. Ils aspirent l'énergie.", emotion: 'scared' },
+          { speaker: 'leesha', text: "Bruna avait raison d'avoir peur. Les runes d'os ne sont pas comme les autres. Elles sont... vivantes. Elles aspirent l'énergie.", emotion: 'scared' },
           { speaker: 'leesha', text: "Mais intégrés au réseau, ils pourraient transformer les défenses du village. Les chtoniens qui touchent le réseau seraient drainés.", emotion: 'determined' },
         ],
         choices: [
           {
             id: 'integrate_bone',
             label: "Intégrer les runes d'os au réseau (risqué mais puissant)",
-            hint: "+1 Rune d'Os à Le Creux du Coupeur, Force démons -1, -3 HP (drain d'énergie)",
+            hint: "+1 Rune d'Os au Creux du Coupeur, Force démons -1, -3 PV (drain d'énergie)",
             effects: [
               { type: 'bonus_ward', wardType: 'bone', locationId: 'cutters_hollow' },
               { type: 'demon_strength_bonus', bonus: -1 },
@@ -2567,7 +2591,7 @@ export const CHAPTER_LEESHA_4: ChapterDefinition = {
           {
             id: 'safe_wards',
             label: "Utiliser les runes classiques, ne pas risquer le réseau",
-            hint: "+1 Rune de Pierre à Le Creux du Coupeur, +1 Rune de Feu à la Scierie, +2 HP",
+            hint: "+1 Rune de Pierre au Creux du Coupeur, +1 Rune de Feu à la Scierie, +2 PV",
             effects: [
               { type: 'bonus_ward', wardType: 'stone', locationId: 'cutters_hollow' },
               { type: 'bonus_ward', wardType: 'fire', locationId: 'lakton' },
@@ -2580,7 +2604,7 @@ export const CHAPTER_LEESHA_4: ChapterDefinition = {
     {
       dayNumber: 3,
       dialogueNodes: [{
-        id: 'l4_day3', background: 'village_sunset',
+        id: 'l4_day3', background: 'leesha_studying',
         lines: [
           { speaker: 'narrator', text: "Dernière nuit. Leesha se tient au centre du village, les yeux fermés. Elle sent le réseau pulser autour d'elle." },
           { speaker: 'leesha', text: "Chaque rune est un nœud. Chaque connexion est un vaisseau. L'énergie circule comme le sang dans un corps.", emotion: 'hopeful' },
@@ -2590,7 +2614,7 @@ export const CHAPTER_LEESHA_4: ChapterDefinition = {
           {
             id: 'overcharge_network',
             label: "Surcharger le réseau pour la dernière nuit",
-            hint: "Force démons -1, -1 démon par vague, -4 HP (le réseau draine aussi Leesha)",
+            hint: "Force démons -1, -1 démon par vague, -4 PV (le réseau draine aussi Leesha)",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'extra_demons', count: -1 },
@@ -2617,8 +2641,8 @@ export const CHAPTER_LEESHA_4: ChapterDefinition = {
     {
       id: 'l4_victory_1', background: 'dawn_victory',
       lines: [
-        { speaker: 'narrator', text: "L'aube. Le réseau a tenu. Le Creux du Coupeur est intact — et pour la première fois, les chtoniens ont été repoussés sans qu'un seul rune ne cède." },
-        { speaker: 'leesha', text: "Le réseau fonctionne. Les runes ne sont plus des barrières isolées. Ils sont un organisme vivant.", emotion: 'determined' },
+        { speaker: 'narrator', text: "L'aube. Le réseau a tenu. Le Creux du Coupeur est intact — et pour la première fois, les chtoniens ont été repoussés sans qu'une seule rune ne cède." },
+        { speaker: 'leesha', text: "Le réseau fonctionne. Les runes ne sont plus des barrières isolées. Elles forment un organisme vivant.", emotion: 'determined' },
       ],
       nextNodeId: 'l4_victory_2',
     },
@@ -2633,9 +2657,9 @@ export const CHAPTER_LEESHA_4: ChapterDefinition = {
   ],
 
   defeatDialogue: [{
-    id: 'l4_defeat', background: 'village_burning',
+    id: 'l4_defeat', background: 'wards_breaking',
     lines: [
-      { speaker: 'narrator', text: "Le réseau s'effondre. Chaque rune qui cède en entraîne un autre, comme des dominos. La cascade est implacable." },
+      { speaker: 'narrator', text: "Le réseau s'effondre. Chaque rune qui cède en entraîne une autre, comme des dominos. La cascade est implacable." },
       { speaker: 'leesha', text: "Non... Le réseau amplifie la défaillance autant que la force. J'aurais dû le prévoir.", emotion: 'sad' },
       { speaker: 'narrator', text: "Le Creux du Coupeur brûle. La science des runes est une arme à double tranchant." },
       { speaker: 'narrator', text: "Chapitre 14 — Échec" },
@@ -2656,9 +2680,10 @@ export const CHAPTER_JARDIR_4: ChapterDefinition = {
   heroId: 'jardir',
   nightCount: 4,
   startingNightNumber: 6,
+  demonsPerWave: 4,
+  demonStrength: 2,
   startingPresence: 'desert_spear',
   hiddenLocations: [] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -2688,7 +2713,7 @@ export const CHAPTER_JARDIR_4: ChapterDefinition = {
       nextNodeId: 'j4_intro_2',
     },
     {
-      id: 'j4_intro_2', background: 'maze',
+      id: 'j4_intro_2', background: 'dama_ting_tent',
       lines: [
         { speaker: 'inevera', text: "Les os disent que tu dois défier chaque chef de tribu. La Lance légitimera ta victoire.", emotion: 'neutral' },
         { speaker: 'jardir', text: "Et si je perds ?", emotion: 'determined' },
@@ -2713,7 +2738,7 @@ export const CHAPTER_JARDIR_4: ChapterDefinition = {
           {
             id: 'duel_majah',
             label: "Accepter le duel rituel",
-            hint: "-3 HP (combat brutal), mais +3 Pop au Camp Majah (la tribu se rallie)",
+            hint: "-3 PV (combat brutal), mais +3 Pop au Camp Majah (la tribu se rallie)",
             effects: [
               { type: 'hero_hp_change', delta: -3 },
               { type: 'modify_population', locationId: 'cutters_hollow', delta: 3 },
@@ -2736,7 +2761,7 @@ export const CHAPTER_JARDIR_4: ChapterDefinition = {
     {
       dayNumber: 2,
       dialogueNodes: [{
-        id: 'j4_day2', background: 'maze',
+        id: 'j4_day2', background: 'labyrinth_corridor',
         lines: [
           { speaker: 'narrator', text: "La nuit a été terrible. Les chtoniens ont attaqué en masse, comme s'ils sentaient la division des tribus." },
           { speaker: 'jardir', text: "Vous voyez ? Divisés, nous mourrons un par un. Unis, nous tiendrons.", emotion: 'angry' },
@@ -2747,7 +2772,7 @@ export const CHAPTER_JARDIR_4: ChapterDefinition = {
           {
             id: 'train_combined',
             label: "Entraîner les tribus à combattre ensemble",
-            hint: "Force démons -1 (coordination), -1 AP",
+            hint: "Force démons -1 (coordination), -1 PA",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'hero_ap_change', delta: -1 },
@@ -2755,7 +2780,7 @@ export const CHAPTER_JARDIR_4: ChapterDefinition = {
           },
           {
             id: 'ward_arena',
-            label: "Warder l'Arène du Défi pour les prochains combats",
+            label: "Runer l'Arène du Défi pour les prochains combats",
             hint: "+1 Rune de Lumière à l'Arène, +1 Rune d'Os à l'Arène",
             effects: [
               { type: 'bonus_ward', wardType: 'light', locationId: 'miln' },
@@ -2800,7 +2825,7 @@ export const CHAPTER_JARDIR_4: ChapterDefinition = {
     {
       dayNumber: 4,
       dialogueNodes: [{
-        id: 'j4_day4', background: 'village_sunset',
+        id: 'j4_day4', background: 'krasia_camp',
         lines: [
           { speaker: 'narrator', text: "Dernière nuit à Fort Krasia. Demain, l'armée krasienne marchera vers le nord. Vers l'inconnu." },
           { speaker: 'jardir', text: "Nous marcherons vers le nord. Nous trouverons les peuples qui se cachent derrière leurs murs. Et nous les forcerons à se battre.", emotion: 'determined' },
@@ -2811,7 +2836,7 @@ export const CHAPTER_JARDIR_4: ChapterDefinition = {
           {
             id: 'lead_final_charge',
             label: "Mener une dernière charge dans le Labyrinthe avec la Lance",
-            hint: "-3 HP, Force démons -1, -1 démon par vague",
+            hint: "-3 PV, Force démons -1, -1 démon par vague",
             effects: [
               { type: 'hero_hp_change', delta: -3 },
               { type: 'demon_strength_bonus', bonus: -1 },
@@ -2834,7 +2859,7 @@ export const CHAPTER_JARDIR_4: ChapterDefinition = {
 
   victoryDialogue: [
     {
-      id: 'j4_victory_1', background: 'dawn_victory',
+      id: 'j4_victory_1', background: 'krasia_camp',
       lines: [
         { speaker: 'narrator', text: "L'aube sur le désert. Krasia est unie. Pour la première fois depuis des siècles, toutes les tribus marchent ensemble." },
         { speaker: 'jardir', text: "Le Labyrinthe est derrière nous. Devant nous, le nord. Devant nous, la guerre.", emotion: 'determined' },
@@ -2852,7 +2877,7 @@ export const CHAPTER_JARDIR_4: ChapterDefinition = {
   ],
 
   defeatDialogue: [{
-    id: 'j4_defeat', background: 'village_burning',
+    id: 'j4_defeat', background: 'labyrinth_corridor',
     lines: [
       { speaker: 'narrator', text: "La dernière nuit à Krasia tourne au désastre. Les tribus se retournent les unes contre les autres dans la confusion." },
       { speaker: 'jardir', text: "Non ! Nous sommes une seule armée ! UNE SEULE !", emotion: 'angry' },
@@ -2875,9 +2900,9 @@ export const CHAPTER_ROJER_4: ChapterDefinition = {
   heroId: 'rojer',
   nightCount: 3,
   startingNightNumber: 6,
+  demonsPerWave: 8,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['desert_spear'] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -2899,7 +2924,7 @@ export const CHAPTER_ROJER_4: ChapterDefinition = {
     {
       id: 'r4_intro_1', background: 'road',
       lines: [
-        { speaker: 'narrator', text: "Sur la route de Le Creux du Coupeur, Rojer et Leesha croisent un luthier ambulant. Un vieil homme avec un chariot rempli d'instruments." },
+        { speaker: 'narrator', text: "Sur la route du Creux du Coupeur, Rojer et Leesha croisent un luthier ambulant. Un vieil homme avec un chariot rempli d'instruments." },
         { speaker: 'narrator', text: "Parmi les violons et les luths, un objet attire l'œil de Rojer. Une flûte. Blanche comme de l'ivoire, mais plus dure. Faite d'un matériau qu'il n'a jamais vu." },
         { speaker: 'rojer', text: "Cette flûte... Elle est faite en quoi ?", emotion: 'hopeful' },
       ],
@@ -2910,14 +2935,14 @@ export const CHAPTER_ROJER_4: ChapterDefinition = {
       lines: [
         { speaker: 'narrator', text: "Le luthier hésite. Il baisse la voix." },
         { speaker: 'narrator', text: "De l'os de chtonien, murmure-t-il. Trouvé dans le désert. Personne n'en veut — les gens disent que c'est maudit." },
-        { speaker: 'rojer', text: "Maudit ? Ou runeé ?", emotion: 'determined' },
+        { speaker: 'rojer', text: "Maudit ? Ou runé ?", emotion: 'determined' },
         { speaker: 'narrator', text: "Rojer porte la flûte à ses lèvres. La première note qui en sort fait trembler l'air. Les runes du chariot vibrent en résonance." },
         { speaker: 'leesha', text: "Rojer... Les runes réagissent à ta musique. L'os de démon amplifie les fréquences.", emotion: 'hopeful' },
       ],
       nextNodeId: 'r4_intro_3',
     },
     {
-      id: 'r4_intro_3', background: 'village_sunset',
+      id: 'r4_intro_3', background: 'rojer_violin',
       lines: [
         { speaker: 'narrator', text: "Rojer achète la flûte. Ce soir-là, il joue pour la première fois avec un instrument en os de démon." },
         { speaker: 'narrator', text: "Le son est différent. Plus profond. Plus vrai. Comme si la musique touchait directement l'essence des chtoniens." },
@@ -2930,7 +2955,7 @@ export const CHAPTER_ROJER_4: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'r4_day1', background: 'forest_village',
+        id: 'r4_day1', background: 'angiers_woods',
         lines: [
           { speaker: 'narrator', text: "Première nuit avec la flûte d'os. Les chtoniens n'ont pas simplement hésité — certains ont reculé. Reculé et fui." },
           { speaker: 'rojer', text: "Le violon les calme. La flûte les terrifie. C'est l'os de démon — il résonne avec leur propre essence.", emotion: 'hopeful' },
@@ -2941,7 +2966,7 @@ export const CHAPTER_ROJER_4: ChapterDefinition = {
           {
             id: 'practice_triple',
             label: "S'entraîner à la triple technique (violon + flûte + voix)",
-            hint: "Force démons -1, -2 HP (effort surhumain sur les mains mutilées)",
+            hint: "Force démons -1, -2 PV (effort surhumain sur les mains mutilées)",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'hero_hp_change', delta: -2 },
@@ -2968,13 +2993,13 @@ export const CHAPTER_ROJER_4: ChapterDefinition = {
           { speaker: 'narrator', text: "Rojer joue et les runes vibrent. Le son de la flûte d'os résonne dans les runes tracées sur les murs du village." },
           { speaker: 'narrator', text: "Ce n'est plus de la musique. C'est une arme." },
           { speaker: 'leesha', text: "Tu actives les runes à distance, Rojer. Sans les toucher. Juste avec le son.", emotion: 'hopeful' },
-          { speaker: 'rojer', text: "Ses doigts saignent. Deux seulement sur la main gauche, mais ils suffisent.", emotion: 'sad' },
+          { speaker: 'narrator', text: "Ses doigts saignent. Deux seulement sur la main gauche, mais ils suffisent." },
         ],
         choices: [
           {
             id: 'activate_ward_net',
             label: "Jouer pour activer le réseau de runes de Leesha",
-            hint: "+1 Rune de Lumière à chaque lieu, -3 HP (les doigts en sang)",
+            hint: "+1 Rune de Lumière à chaque lieu, -3 PV (les doigts en sang)",
             effects: [
               { type: 'bonus_ward', wardType: 'light', locationId: 'cutters_hollow' },
               { type: 'bonus_ward', wardType: 'light', locationId: 'miln' },
@@ -2985,7 +3010,7 @@ export const CHAPTER_ROJER_4: ChapterDefinition = {
           {
             id: 'rest_hands',
             label: "Reposer ses mains, renforcer les défenses classiques",
-            hint: "+3 HP, +1 Rune de Feu à la Route",
+            hint: "+3 PV, +1 Rune de Feu à la Route",
             effects: [
               { type: 'hero_hp_change', delta: 3 },
               { type: 'bonus_ward', wardType: 'fire', locationId: 'cutters_hollow' },
@@ -2997,7 +3022,7 @@ export const CHAPTER_ROJER_4: ChapterDefinition = {
     {
       dayNumber: 3,
       dialogueNodes: [{
-        id: 'r4_day3', background: 'village_sunset',
+        id: 'r4_day3', background: 'nightfall',
         lines: [
           { speaker: 'narrator', text: "Le Creux du Coupeur est en vue. Les lumières du village brillent à travers les arbres. Mais la dernière nuit sera la pire." },
           { speaker: 'rojer', text: "On y est presque, Leesha. Une dernière nuit.", emotion: 'determined' },
@@ -3008,7 +3033,7 @@ export const CHAPTER_ROJER_4: ChapterDefinition = {
           {
             id: 'full_concert',
             label: "Donner un concert de guerre : violon, flûte et voix toute la nuit",
-            hint: "-1 démon par vague, Force démons -1, -4 HP (au bord de l'évanouissement)",
+            hint: "-1 démon par vague, Force démons -1, -4 PV (au bord de l'évanouissement)",
             effects: [
               { type: 'extra_demons', count: -1 },
               { type: 'demon_strength_bonus', bonus: -1 },
@@ -3049,11 +3074,11 @@ export const CHAPTER_ROJER_4: ChapterDefinition = {
   ],
 
   defeatDialogue: [{
-    id: 'r4_defeat', background: 'village_burning',
+    id: 'r4_defeat', background: 'storm',
     lines: [
       { speaker: 'narrator', text: "La flûte d'os se brise dans la mêlée. Le son meurt. Et sans musique, les chtoniens n'ont plus peur de rien." },
       { speaker: 'rojer', text: "La flûte... Non... C'était la seule...", emotion: 'scared' },
-      { speaker: 'narrator', text: "Les portes de Le Creux du Coupeur étaient si proches. Mais la nuit est implacable." },
+      { speaker: 'narrator', text: "Les portes du Creux du Coupeur étaient si proches. Mais la nuit est implacable." },
       { speaker: 'narrator', text: "Chapitre 16 — Échec" },
     ],
   }],
@@ -3061,20 +3086,21 @@ export const CHAPTER_ROJER_4: ChapterDefinition = {
 
 // ============================================================
 // Chapter 17: Arlen 5 — Anoch Sun
-// Arlen découvre la cité perdue et les wards de combat
+// Arlen découvre la cité perdue et les runes de combat
 // ============================================================
 
 export const CHAPTER_ARLEN_5: ChapterDefinition = {
   id: 17,
   act: 5,
   title: "Soleil d'Anoch",
-  subtitle: "La cité perdue. Les runes oubliés. Le pouvoir de se battre.",
-  heroId: 'arlen_young',
+  subtitle: "La cité perdue. Les runes oubliées. Le pouvoir de se battre.",
+  heroId: 'arlen',
   nightCount: 4,
   startingNightNumber: 7,
+  demonsPerWave: 4,
+  demonStrength: -1,
   startingPresence: 'miln',
   hiddenLocations: [] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -3096,7 +3122,7 @@ export const CHAPTER_ARLEN_5: ChapterDefinition = {
     {
       id: 'a4_intro_1', background: 'desert',
       lines: [
-        { speaker: 'narrator', text: "Le désert de Krasie. Personne ne vient ici. Les sables avalent tout — hommes, bêtes, et les cités d'un monde oublié." },
+        { speaker: 'narrator', text: "Le désert de Krasia. Personne ne vient ici. Les sables avalent tout — hommes, bêtes, et les cités d'un monde oublié." },
         { speaker: 'narrator', text: "Arlen a passé des mois à chercher. Des cartes anciennes, des fragments de textes, des indices dispersés dans les bibliothèques de Miln et Lakton." },
         { speaker: 'narrator', text: "Et maintenant, devant lui, émergeant des dunes comme un squelette de pierre : Soleil d'Anoch. La cité perdue." },
       ],
@@ -3105,19 +3131,19 @@ export const CHAPTER_ARLEN_5: ChapterDefinition = {
     {
       id: 'a4_intro_2', background: 'anoch_sun_chamber',
       lines: [
-        { speaker: 'arlen_young', text: "C'est réel. Soleil d'Anoch. La plus grande cité de l'ancien monde.", emotion: 'hopeful' },
-        { speaker: 'narrator', text: "Les murs sont couverts de runes — mais pas les runes défensifs que connaît Arlen. Ce sont des runes de combat. Des runes qui tuent." },
-        { speaker: 'arlen_young', text: "Des runes d'os... Je n'ai jamais vu ça. Ils drainent la force vitale des démons.", emotion: 'hopeful' },
+        { speaker: 'arlen', text: "C'est réel. Soleil d'Anoch. La plus grande cité de l'ancien monde.", emotion: 'hopeful' },
+        { speaker: 'narrator', text: "Les murs sont couverts de runes — mais pas les runes défensives que connaît Arlen. Ce sont des runes de combat. Des runes qui tuent." },
+        { speaker: 'arlen', text: "Des runes d'os. Pas un fragment comme aux avant-postes : des salles entières. Et des tracés que je n'ai jamais vus.", emotion: 'hopeful' },
         { speaker: 'narrator', text: "Mais la nuit tombe sur le désert. Et dans les ruines du Soleil d'Anoch, les chtoniens sont anciens. Puissants. Furieux qu'on viole leur domaine." },
       ],
       nextNodeId: 'a4_intro_3',
     },
     {
-      id: 'a4_intro_3', background: 'ruins',
+      id: 'a4_intro_3', background: 'anoch_sun',
       lines: [
-        { speaker: 'arlen_young', text: "Quatre nuits. Il me faut quatre nuits pour tout étudier, tout recopier.", emotion: 'determined' },
+        { speaker: 'arlen', text: "Quatre nuits. Il me faut quatre nuits pour tout étudier, tout recopier.", emotion: 'determined' },
         { speaker: 'narrator', text: "Quatre nuits seul dans une cité morte, entouré de démons millénaires. La folie — ou le courage — d'un homme qui refuse d'avoir peur." },
-        { speaker: 'arlen_young', text: "Vous ne me chasserez pas. Ces runes appartiennent à l'humanité. Et je vais les lui rendre.", emotion: 'determined' },
+        { speaker: 'arlen', text: "Vous ne me chasserez pas. Ces runes appartiennent à l'humanité. Et je vais les lui rendre.", emotion: 'determined' },
       ],
     },
   ],
@@ -3126,17 +3152,17 @@ export const CHAPTER_ARLEN_5: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'a4_day1', background: 'ruins',
+        id: 'a4_day1', background: 'anoch_sun_chamber',
         lines: [
           { speaker: 'narrator', text: "Première nuit à Soleil d'Anoch. Les démons ici sont différents — plus gros, plus intelligents. Comme s'ils gardaient la cité." },
-          { speaker: 'arlen_young', text: "La Salle des Fresques est intacte. Les murs sont couverts de runes de combat. Si je peux les recopier...", emotion: 'hopeful' },
+          { speaker: 'arlen', text: "La Salle des Fresques est intacte. Les murs sont couverts de runes de combat. Si je peux les recopier...", emotion: 'hopeful' },
           { speaker: 'narrator', text: "Mais les sables ont envahi les couloirs. Il faudra creuser pour atteindre la Bibliothèque Ensevelie." },
         ],
         choices: [
           {
             id: 'copy_frescoes',
             label: "Recopier les runes des fresques",
-            hint: "+1 Rune d'Os en réserve, -1 AP (travail minutieux)",
+            hint: "+1 Rune d'Os en réserve, -1 PA (travail minutieux)",
             effects: [
               { type: 'bonus_reserve_ward', wardType: 'bone' },
               { type: 'hero_ap_change', delta: -1 },
@@ -3145,7 +3171,7 @@ export const CHAPTER_ARLEN_5: ChapterDefinition = {
           {
             id: 'dig_library',
             label: "Creuser vers la Bibliothèque Ensevelie",
-            hint: "+1 Rune de Lumière à la Bibliothèque, +2 Encre, -2 HP",
+            hint: "+1 Rune de Lumière à la Bibliothèque, +2 Encre, -2 PV",
             effects: [
               { type: 'bonus_ward', wardType: 'light', locationId: 'lakton' },
               { type: 'add_resources', locationId: 'lakton', resource: 'ink', amount: 2 },
@@ -3161,14 +3187,14 @@ export const CHAPTER_ARLEN_5: ChapterDefinition = {
         id: 'a4_day2', background: 'arlen_tattoo',
         lines: [
           { speaker: 'narrator', text: "Arlen a découvert le Tombeau du Conquérant — un sarcophage couvert de runes d'os. Le guerrier enterré là combattait les démons corps à corps." },
-          { speaker: 'arlen_young', text: "Ces runes... Ils ne sont pas gravés dans la pierre. Ils sont gravés dans la peau.", emotion: 'hopeful' },
-          { speaker: 'arlen_young', text: "Des tatouages de runes. L'ancien guerrier portait les runes sur son propre corps.", emotion: 'determined' },
+          { speaker: 'arlen', text: "Ces runes... Elles ne sont pas gravées dans la pierre. Elles sont gravées dans la peau.", emotion: 'hopeful' },
+          { speaker: 'arlen', text: "Des tatouages de runes. L'ancien guerrier portait les runes sur son propre corps.", emotion: 'determined' },
         ],
         choices: [
           {
             id: 'study_tattoos',
             label: "Étudier les tatouages de runes en détail",
-            hint: "+1 Rune d'Os au Tombeau, +1 Rune de Feu au Tombeau, -1 AP",
+            hint: "+1 Rune d'Os au Tombeau, +1 Rune de Feu au Tombeau, -1 PA",
             effects: [
               { type: 'bonus_ward', wardType: 'bone', locationId: 'desert_spear' },
               { type: 'bonus_ward', wardType: 'fire', locationId: 'desert_spear' },
@@ -3190,18 +3216,19 @@ export const CHAPTER_ARLEN_5: ChapterDefinition = {
     {
       dayNumber: 3,
       dialogueNodes: [{
-        id: 'a4_day3', background: 'ruins',
+        id: 'a4_day3', background: 'anoch_sun',
         lines: [
           { speaker: 'narrator', text: "Troisième nuit. Les chtoniens sont de plus en plus nombreux, comme si toute la horde du désert convergeait vers Soleil d'Anoch." },
-          { speaker: 'arlen_young', text: "Ils sentent que je suis là. Ils sentent les runes. Ça les met en rage.", emotion: 'determined' },
-          { speaker: 'narrator', text: "Arlen regarde les runes gravés dans le sarcophage. Une idée folle germe dans son esprit." },
-          { speaker: 'arlen_young', text: "Si je grave les runes dans ma propre peau... Je deviendrais une arme vivante.", emotion: 'determined' },
+          { speaker: 'arlen', text: "Ils sentent que je suis là. Ils sentent les runes. Ça les met en rage.", emotion: 'determined' },
+          { speaker: 'narrator', text: "Et parmi eux, une masse de roche à qui il manque un bras. One Arm a suivi Arlen jusqu'ici." },
+          { speaker: 'narrator', text: "Arlen regarde les runes gravées dans le sarcophage. Une idée folle germe dans son esprit." },
+          { speaker: 'arlen', text: "Si je grave les runes dans ma propre peau... Je deviendrais une arme vivante.", emotion: 'determined' },
         ],
         choices: [
           {
             id: 'tattoo_wards',
             label: "Commencer à se tatouer les runes de combat",
-            hint: "Force démons -1 (aura de rune), mais -4 HP (douleur intense)",
+            hint: "Force démons -1 (aura de rune), mais -4 PV (douleur intense)",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'hero_hp_change', delta: -4 },
@@ -3225,11 +3252,13 @@ export const CHAPTER_ARLEN_5: ChapterDefinition = {
 
   victoryDialogue: [
     {
-      id: 'a4_victory_1', background: 'dawn_victory',
+      id: 'a4_victory_1', background: 'anoch_sun',
       lines: [
         { speaker: 'narrator', text: "L'aube se lève sur Soleil d'Anoch. Les dunes se teintent d'or. Les chtoniens s'enfoncent dans le sable, vaincus une fois de plus." },
-        { speaker: 'narrator', text: "Arlen est couvert de blessures. Ses bras portent des runes fraîchement gravés dans sa peau, encore rouges de sang." },
-        { speaker: 'arlen_young', text: "Je les ai. Tous les runes. Pierre, vent, feu, lumière, os. Les runes de combat des anciens.", emotion: 'determined' },
+        { speaker: 'narrator', text: "Arlen est couvert de blessures. Ses bras portent des runes fraîchement gravées dans sa peau, encore rouges de sang." },
+        { speaker: 'narrator', text: "Au pied du sarcophage gît un amas de pierre noire, manchot. One Arm ne traquera plus personne." },
+        { speaker: 'arlen', text: "Je t'avais prévenu, dans les dunes. Tu ne repartirais pas.", emotion: 'determined' },
+        { speaker: 'arlen', text: "Je les ai. Toutes les runes. Pierre, vent, feu, lumière, os. Les runes de combat des anciens.", emotion: 'determined' },
       ],
       nextNodeId: 'a4_victory_2',
     },
@@ -3238,17 +3267,17 @@ export const CHAPTER_ARLEN_5: ChapterDefinition = {
       lines: [
         { speaker: 'narrator', text: "Arlen quitte Soleil d'Anoch avec un savoir que personne ne possède depuis trois cents ans. Le savoir de se battre." },
         { speaker: 'narrator', text: "Il n'est plus Arlen le Messager. Il n'est plus Arlen de Ruisseau de Tibbet." },
-        { speaker: 'narrator', text: "Les gens l'appelleront le Homme-Rune. L'Homme Runeé. Le premier guerrier de l'humanité depuis la chute." },
-        { speaker: 'arlen_young', text: "Rentrons. Il est temps de montrer au monde qu'on peut se battre.", emotion: 'determined' },
+        { speaker: 'narrator', text: "Les gens l'appelleront l'Homme-Rune. Le premier guerrier de l'humanité depuis la chute." },
+        { speaker: 'arlen', text: "Rentrons. Il est temps de montrer au monde qu'on peut se battre.", emotion: 'determined' },
       ],
     },
   ],
 
   defeatDialogue: [{
-    id: 'a4_defeat', background: 'village_burning',
+    id: 'a4_defeat', background: 'anoch_sun_chamber',
     lines: [
-      { speaker: 'narrator', text: "Les runes du Soleil d'Anoch sont trop anciens, trop fragiles. Un par un, ils s'effondrent sous l'assaut des chtoniens du désert." },
-      { speaker: 'arlen_young', text: "Non ! J'étais si près... Les runes de combat... Tout ce savoir, perdu à nouveau...", emotion: 'angry' },
+      { speaker: 'narrator', text: "Les runes du Soleil d'Anoch sont trop anciennes, trop fragiles. L'une après l'autre, elles s'effacent sous l'assaut des chtoniens du désert." },
+      { speaker: 'arlen', text: "Non ! J'étais si près... Les runes de combat... Tout ce savoir, perdu à nouveau...", emotion: 'angry' },
       { speaker: 'narrator', text: "Le sable engloutit Soleil d'Anoch. Et avec elle, le dernier espoir de l'humanité de se relever." },
       { speaker: 'narrator', text: "Chapitre 17 — Échec" },
     ],
@@ -3263,14 +3292,14 @@ export const CHAPTER_ARLEN_5: ChapterDefinition = {
 export const CHAPTER_LEESHA_5: ChapterDefinition = {
   id: 18,
   act: 5,
-  title: "La Guérisseuse de Le Creux du Coupeur",
-  subtitle: "Ce village m'a vue partir comme une gamine. Je reviens comme leur seul espoir.",
-  heroId: 'leesha_young',
+  title: "La Guérisseuse du Creux du Coupeur",
+  subtitle: "Un réseau ne vaut que par son nœud le plus faible.",
+  heroId: 'leesha',
   nightCount: 3,
   startingNightNumber: 7,
+  demonsPerWave: 9,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['desert_spear'] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -3293,28 +3322,28 @@ export const CHAPTER_LEESHA_5: ChapterDefinition = {
     {
       id: 'l5_intro_1', background: 'road',
       lines: [
-        { speaker: 'narrator', text: "La route de Le Creux du Coupeur serpente entre les arbres. Leesha reconnaît chaque virage, chaque racine, chaque ombre. Elle est partie d'ici adolescente, avec les herbes de Bruna pour seul bagage." },
-        { speaker: 'narrator', text: "Le village apparaît entre les chênes. Plus petit que dans ses souvenirs. Plus fragile." },
-        { speaker: 'leesha_young', text: "Les runes du périmètre sont en ruine. Des années sans entretien. Comment ont-ils survécu ?", emotion: 'scared' },
+        { speaker: 'narrator', text: "Leesha n'a quitté le Creux du Coupeur que quelques semaines, pour soigner les hameaux voisins. Sur le chemin du retour, elle compte les arbres abattus, les clôtures arrachées." },
+        { speaker: 'narrator', text: "Le village apparaît entre les chênes. Debout. Mais le réseau de runes qu'elle avait tissé est plein de trous." },
+        { speaker: 'leesha', text: "Les chtoniens ont appris. Ils ont frappé les jointures, une par une. Comment les autres runes ont-elles survécu ?", emotion: 'scared' },
       ],
       nextNodeId: 'l5_intro_2',
     },
     {
       id: 'l5_intro_2', background: 'forest_village',
       lines: [
-        { speaker: 'narrator', text: "Le Gardien Smitt l'accueille à la porte. Il a vieilli. Ses mains tremblent." },
-        { speaker: 'narrator', text: "Leesha, murmure-t-il. Bruna serait fière." },
-        { speaker: 'leesha_young', text: "Bruna serait furieuse. Regardez ces runes — mal tracés, mal orientés. Un enfant ferait mieux.", emotion: 'angry' },
-        { speaker: 'narrator', text: "Elle pose son sac au milieu de la place. Sort ses encres, ses pinceaux, ses carnets. Ce village m'a vue partir comme une gamine. Je reviens comme leur seul espoir." },
+        { speaker: 'narrator', text: "Smitt l'accueille à la porte. Il a vieilli. Ses mains tremblent." },
+        { speaker: 'narrator', text: "« On a réparé comme on a pu, murmure-t-il. Bruna aurait su faire. »" },
+        { speaker: 'leesha', text: "Bruna serait furieuse. Regardez ces runes — mal tracées, mal orientées. Mais vous êtes vivants. C'est à moi de faire mieux.", emotion: 'angry' },
+        { speaker: 'narrator', text: "Elle pose son sac au milieu de la place. Sort ses encres, ses pinceaux, ses carnets. Cette fois, elle ne tissera pas un réseau. Elle en tissera un qui se répare." },
       ],
       nextNodeId: 'l5_intro_3',
     },
     {
-      id: 'l5_intro_3', background: 'village_sunset',
+      id: 'l5_intro_3', background: 'bruna_hut',
       lines: [
-        { speaker: 'leesha_young', text: "Je vais reconstruire chaque rune de ce village. Pas des lignes isolées — un réseau. Chaque rune connectée aux autres.", emotion: 'determined' },
-        { speaker: 'narrator', text: "Les villageois la regardent. Certains se souviennent de la fille de Bruna. D'autres ne voient qu'une étrangère qui donne des ordres." },
-        { speaker: 'leesha_young', text: "Vous n'avez pas besoin de me faire confiance. Vous avez besoin de survivre.", emotion: 'determined' },
+        { speaker: 'leesha', text: "Je vais reconstruire chaque rune de ce village. Pas des lignes isolées — un réseau. Chaque rune connectée aux autres.", emotion: 'determined' },
+        { speaker: 'narrator', text: "Les villageois la regardent. Certains se souviennent de l'apprentie de Bruna. D'autres comptent les nuits qu'il leur reste." },
+        { speaker: 'leesha', text: "Vous n'avez pas besoin de me faire confiance. Vous avez besoin de survivre.", emotion: 'determined' },
       ],
     },
   ],
@@ -3325,15 +3354,15 @@ export const CHAPTER_LEESHA_5: ChapterDefinition = {
       dialogueNodes: [{
         id: 'l5_day1', background: 'forest_village',
         lines: [
-          { speaker: 'narrator', text: "La première nuit a révélé les failles. Les runes du périmètre est ont failli céder. Trois familles ont frôlé la mort." },
-          { speaker: 'leesha_young', text: "Le réseau doit être continu. Une seule rune brisée et toute la chaîne s'effondre.", emotion: 'determined' },
+          { speaker: 'narrator', text: "La première nuit a révélé les failles. Les runes du périmètre ont failli céder. Trois familles ont frôlé la mort." },
+          { speaker: 'leesha', text: "Le réseau doit être continu. Une seule rune brisée et toute la chaîne s'effondre.", emotion: 'determined' },
           { speaker: 'narrator', text: "Le forgeron Yon Gray propose son aide. Ses mains sont assez précises pour graver dans le métal." },
         ],
         choices: [
           {
             id: 'train_yon',
             label: "Former Yon à graver les runes dans le métal des portes",
-            hint: "+1 Rune de Pierre et +1 Rune de Vent à la Place, -1 AP (temps de formation)",
+            hint: "+1 Rune de Pierre et +1 Rune de Vent à la Place, -1 PA (temps de formation)",
             effects: [
               { type: 'bonus_ward', wardType: 'stone', locationId: 'cutters_hollow' },
               { type: 'bonus_ward', wardType: 'wind', locationId: 'cutters_hollow' },
@@ -3343,7 +3372,7 @@ export const CHAPTER_LEESHA_5: ChapterDefinition = {
           {
             id: 'solo_network',
             label: "Tracer le réseau seule — plus rapide, plus précis",
-            hint: "+1 Rune de Lumière à chaque lieu, -3 HP (épuisement)",
+            hint: "+1 Rune de Lumière à chaque lieu, -3 PV (épuisement)",
             effects: [
               { type: 'bonus_ward', wardType: 'light', locationId: 'cutters_hollow' },
               { type: 'bonus_ward', wardType: 'light', locationId: 'miln' },
@@ -3360,14 +3389,14 @@ export const CHAPTER_LEESHA_5: ChapterDefinition = {
         id: 'l5_day2', background: 'bruna_hut',
         lines: [
           { speaker: 'narrator', text: "Leesha retrouve la cabane de Bruna. Intacte. Les herbes séchées pendent encore du plafond, poussiéreuses." },
-          { speaker: 'leesha_young', text: "Son dernier journal. Celui qu'elle m'avait interdit de lire.", emotion: 'sad' },
+          { speaker: 'leesha', text: "Son dernier journal. Celui qu'elle m'avait interdit de lire.", emotion: 'sad' },
           { speaker: 'narrator', text: "Entre les pages jaunies, des schémas de runes que Leesha n'a jamais vus. Des runes triples. Des combinaisons qui amplifient la puissance du réseau." },
         ],
         choices: [
           {
             id: 'study_bruna',
             label: "Étudier les schémas de Bruna toute la nuit",
-            hint: "+1 Rune d'Os en réserve, +1 Rune de Feu en réserve, -2 HP (nuit blanche)",
+            hint: "+1 Rune d'Os en réserve, +1 Rune de Feu en réserve, -2 PV (nuit blanche)",
             effects: [
               { type: 'bonus_reserve_ward', wardType: 'bone' },
               { type: 'bonus_reserve_ward', wardType: 'fire' },
@@ -3389,17 +3418,17 @@ export const CHAPTER_LEESHA_5: ChapterDefinition = {
     {
       dayNumber: 3,
       dialogueNodes: [{
-        id: 'l5_day3', background: 'village_sunset',
+        id: 'l5_day3', background: 'leesha_studying',
         lines: [
           { speaker: 'narrator', text: "Le réseau de runes prend forme. Des lignes d'énergie relient chaque bâtiment, chaque porte, chaque mur." },
-          { speaker: 'leesha_young', text: "Les runes ne sont pas des murs. Ce sont des veines. L'énergie doit circuler.", emotion: 'hopeful' },
+          { speaker: 'leesha', text: "Les runes ne sont pas des murs. Ce sont des veines. L'énergie doit circuler.", emotion: 'hopeful' },
           { speaker: 'narrator', text: "Mais la dernière section manque d'encre. Les réserves sont épuisées. Il faut improviser." },
         ],
         choices: [
           {
             id: 'blood_ink',
             label: "Utiliser son propre sang mélangé aux herbes comme encre",
-            hint: "+1 Rune d'Os à chaque lieu, -4 HP (sacrifice physique)",
+            hint: "+1 Rune d'Os à chaque lieu, -4 PV (sacrifice physique)",
             effects: [
               { type: 'bonus_ward', wardType: 'bone', locationId: 'cutters_hollow' },
               { type: 'bonus_ward', wardType: 'bone', locationId: 'miln' },
@@ -3410,7 +3439,7 @@ export const CHAPTER_LEESHA_5: ChapterDefinition = {
           {
             id: 'partial_network',
             label: "Compléter le réseau partiellement, concentrer sur le centre",
-            hint: "+1 Rune d'Os au Centre, +1 Rune de Lumière au Centre, +2 HP (repos)",
+            hint: "+1 Rune d'Os au Centre, +1 Rune de Lumière au Centre, +2 PV (repos)",
             effects: [
               { type: 'bonus_ward', wardType: 'bone', locationId: 'cutters_hollow' },
               { type: 'bonus_ward', wardType: 'light', locationId: 'cutters_hollow' },
@@ -3424,9 +3453,9 @@ export const CHAPTER_LEESHA_5: ChapterDefinition = {
 
   victoryDialogue: [
     {
-      id: 'l5_victory_1', background: 'dawn_victory',
+      id: 'l5_victory_1', background: 'sunrise_village',
       lines: [
-        { speaker: 'narrator', text: "L'aube illumine Le Creux du Coupeur. Les runes tracés sur les murs luisent encore, réseau de veines lumineuses qui parcourt tout le village." },
+        { speaker: 'narrator', text: "L'aube illumine le Creux du Coupeur. Les runes tracées sur les murs luisent encore, réseau de veines lumineuses qui parcourt tout le village." },
         { speaker: 'narrator', text: "Les villageois sortent un par un. Ils regardent les murs, les portes, le sol. Partout, des runes. Un cocon de protection qu'ils n'avaient jamais connu." },
       ],
       nextNodeId: 'l5_victory_2',
@@ -3434,17 +3463,17 @@ export const CHAPTER_LEESHA_5: ChapterDefinition = {
     {
       id: 'l5_victory_2', background: 'forest_village',
       lines: [
-        { speaker: 'leesha_young', text: "Le réseau tient. Chaque rune alimente les autres. Bruna avait compris, mais elle n'avait jamais eu les moyens de le construire.", emotion: 'hopeful' },
+        { speaker: 'leesha', text: "Le réseau tient. Chaque rune alimente les autres. Bruna avait compris, mais elle n'avait jamais eu les moyens de le construire.", emotion: 'hopeful' },
         { speaker: 'narrator', text: "Le Creux du Coupeur n'est plus un village qui subit la nuit. C'est une forteresse vivante, qui respire au rythme des runes." },
       ],
     },
   ],
 
   defeatDialogue: [{
-    id: 'l5_defeat', background: 'village_burning',
+    id: 'l5_defeat', background: 'wards_breaking',
     lines: [
       { speaker: 'narrator', text: "Le réseau se fissure. Une rune cède, puis une autre, puis toute la chaîne s'effondre comme un château de cartes." },
-      { speaker: 'leesha_young', text: "Non... Le réseau... Tout était connecté. C'est ça le problème — quand un maillon cède, tout cède.", emotion: 'scared' },
+      { speaker: 'leesha', text: "Non... Le réseau... Tout était connecté. C'est ça le problème — quand un maillon cède, tout cède.", emotion: 'scared' },
       { speaker: 'narrator', text: "Le Creux du Coupeur brûle. Et avec lui, l'œuvre de Bruna, de Leesha, de générations d'herboristes." },
       { speaker: 'narrator', text: "Chapitre 18 — Échec" },
     ],
@@ -3461,12 +3490,12 @@ export const CHAPTER_JARDIR_5: ChapterDefinition = {
   act: 5,
   title: 'La Marche vers le Nord',
   subtitle: "Inevera dit que le chemin du nord mène à la victoire — ou à la ruine.",
-  heroId: 'jardir_young',
+  heroId: 'jardir',
   nightCount: 4,
   startingNightNumber: 7,
+  demonsPerWave: 11,
   startingPresence: 'desert_spear',
   hiddenLocations: [] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -3491,17 +3520,17 @@ export const CHAPTER_JARDIR_5: ChapterDefinition = {
       lines: [
         { speaker: 'narrator', text: "L'armée de Krasia s'ébranle. Dix mille guerriers Sharum en colonnes serrées, lances au poing, traversent le désert vers le nord." },
         { speaker: 'narrator', text: "Derrière eux, la cité de Fort Krasia. Devant eux, des terres que les Krasiens n'ont pas foulées depuis des générations." },
-        { speaker: 'jardir_young', text: "Sharak Ka ne se gagnera pas dans le désert. L'ennemi est partout. Nous devons être partout.", emotion: 'determined' },
+        { speaker: 'jardir', text: "Sharak Ka ne se gagnera pas dans le désert. L'ennemi est partout. Nous devons être partout.", emotion: 'determined' },
       ],
       nextNodeId: 'j5_intro_2',
     },
     {
-      id: 'j5_intro_2', background: 'road',
+      id: 'j5_intro_2', background: 'krasia_camp',
       lines: [
         { speaker: 'narrator', text: "Inevera marche à ses côtés, voilée, silencieuse. Les os de démon cliquettent dans sa sacoche." },
-        { speaker: 'jardir_young', text: "Que disent les os, Inevera ?", emotion: 'neutral' },
+        { speaker: 'jardir', text: "Que disent les os, Inevera ?", emotion: 'neutral' },
         { speaker: 'narrator', text: "Le chemin du nord mène à la victoire — ou à la ruine. Elle ne dit jamais lequel." },
-        { speaker: 'jardir_young', text: "Alors nous marcherons. Et nous verrons lequel Everam a choisi pour nous.", emotion: 'determined' },
+        { speaker: 'jardir', text: "Alors nous marcherons. Et nous verrons lequel Everam a choisi pour nous.", emotion: 'determined' },
       ],
     },
   ],
@@ -3510,17 +3539,17 @@ export const CHAPTER_JARDIR_5: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'j5_day1', background: 'road',
+        id: 'j5_day1', background: 'krasia_camp',
         lines: [
           { speaker: 'narrator', text: "Première nuit hors du désert. Les chtoniens des plaines sont différents — plus rapides, plus sournois. Les Sharum ne sont pas habitués." },
-          { speaker: 'jardir_young', text: "Ces démons frappent et disparaissent. Comme des lâches.", emotion: 'angry' },
+          { speaker: 'jardir', text: "Ces démons frappent et disparaissent. Comme des lâches.", emotion: 'angry' },
           { speaker: 'narrator', text: "Des éclaireurs rapportent un village fortifié au nord. Les habitants ont barricadé les portes à la vue de l'armée krasienne." },
         ],
         choices: [
           {
             id: 'force_village',
             label: "Forcer l'entrée du village — les ressources sont nécessaires",
-            hint: "+3 Pop au Village, Force démons -1, -2 HP (combats avec les villageois)",
+            hint: "+3 Pop au Village, Force démons -1, -2 PV (combats avec les villageois)",
             effects: [
               { type: 'modify_population', locationId: 'miln', delta: 3 },
               { type: 'demon_strength_bonus', bonus: -1 },
@@ -3545,14 +3574,14 @@ export const CHAPTER_JARDIR_5: ChapterDefinition = {
         id: 'j5_day2', background: 'refugees',
         lines: [
           { speaker: 'narrator', text: "La marche continue. Des réfugiés fuyant les chtoniens croisent la colonne. Ils regardent les Sharum avec terreur." },
-          { speaker: 'jardir_young', text: "Ils nous craignent plus que les démons. Quelle ironie.", emotion: 'sad' },
+          { speaker: 'jardir', text: "Ils nous craignent plus que les démons. Quelle ironie.", emotion: 'sad' },
           { speaker: 'narrator', text: "Un chef de tribu des plaines s'avance. Il propose une alliance — ou un ultimatum. Jardir ne saisit pas bien les nuances du dialecte du nord." },
         ],
         choices: [
           {
             id: 'accept_alliance',
             label: "Accepter l'alliance — partager les runes krasiens",
-            hint: "+2 Pop au Gué, +1 Rune de Feu au Gué, -1 AP (temps de négociation)",
+            hint: "+2 Pop au Gué, +1 Rune de Feu au Gué, -1 PA (temps de négociation)",
             effects: [
               { type: 'modify_population', locationId: 'lakton', delta: 2 },
               { type: 'bonus_ward', wardType: 'fire', locationId: 'lakton' },
@@ -3574,11 +3603,11 @@ export const CHAPTER_JARDIR_5: ChapterDefinition = {
     {
       dayNumber: 3,
       dialogueNodes: [{
-        id: 'j5_day3', background: 'village_sunset',
+        id: 'j5_day3', background: 'krasia_camp',
         lines: [
           { speaker: 'narrator', text: "Le Gué de la Rivière. La frontière entre les plaines et les terres forestières. Au-delà, Le Creux du Coupeur." },
-          { speaker: 'jardir_young', text: "Inevera. Le nord est plus vaste que je ne le pensais. Ces gens vivent dispersés, sans murs, sans discipline.", emotion: 'neutral' },
-          { speaker: 'narrator', text: "Et pourtant, ils survivent. Leurs runes sont différents — moins puissants, mais plus ingénieux. Jardir observe en silence." },
+          { speaker: 'jardir', text: "Inevera. Le nord est plus vaste que je ne le pensais. Ces gens vivent dispersés, sans murs, sans discipline.", emotion: 'neutral' },
+          { speaker: 'narrator', text: "Et pourtant, ils survivent. Leurs runes sont différentes — moins puissantes, mais plus ingénieuses. Jardir observe en silence." },
         ],
         choices: [
           {
@@ -3606,10 +3635,10 @@ export const CHAPTER_JARDIR_5: ChapterDefinition = {
     {
       dayNumber: 4,
       dialogueNodes: [{
-        id: 'j5_day4', background: 'krasia',
+        id: 'j5_day4', background: 'angiers_woods',
         lines: [
           { speaker: 'narrator', text: "Les forêts se rapprochent. L'armée krasienne entre dans un monde qu'elle ne comprend pas — des arbres partout, des ombres, des sons étranges." },
-          { speaker: 'jardir_young', text: "Dans le désert, on voit l'ennemi de loin. Ici, il est partout et nulle part.", emotion: 'scared' },
+          { speaker: 'jardir', text: "Dans le désert, on voit l'ennemi de loin. Ici, il est partout et nulle part.", emotion: 'scared' },
           { speaker: 'narrator', text: "Les Sharum murmurent. Certains veulent rentrer. Jardir sent le doute s'insinuer dans les rangs." },
         ],
         choices: [
@@ -3638,27 +3667,27 @@ export const CHAPTER_JARDIR_5: ChapterDefinition = {
 
   victoryDialogue: [
     {
-      id: 'j5_victory_1', background: 'dawn_victory',
+      id: 'j5_victory_1', background: 'angiers_woods',
       lines: [
         { speaker: 'narrator', text: "L'aube se lève sur la forêt. L'armée de Krasia a traversé le désert, les plaines, et la rivière. Ils sont dans les terres du nord." },
-        { speaker: 'jardir_young', text: "Ces gens du nord sont faibles. Mais leur science des runes... Everam avait raison de m'envoyer ici.", emotion: 'determined' },
+        { speaker: 'jardir', text: "Ces gens du nord sont faibles. Mais leur science des runes... Everam avait raison de m'envoyer ici.", emotion: 'determined' },
       ],
       nextNodeId: 'j5_victory_2',
     },
     {
-      id: 'j5_victory_2', background: 'road',
+      id: 'j5_victory_2', background: 'forest_village',
       lines: [
         { speaker: 'narrator', text: "Au loin, à travers les arbres, des lumières. Un village. Le Creux du Coupeur." },
-        { speaker: 'jardir_young', text: "Sharak Ka commence. Et cette fois, l'humanité tout entière se battra.", emotion: 'determined' },
+        { speaker: 'jardir', text: "Sharak Ka commence. Et cette fois, l'humanité tout entière se battra.", emotion: 'determined' },
       ],
     },
   ],
 
   defeatDialogue: [{
-    id: 'j5_defeat', background: 'village_burning',
+    id: 'j5_defeat', background: 'refugee_camp_night',
     lines: [
       { speaker: 'narrator', text: "Les chtoniens des plaines sont trop nombreux, trop rapides. La colonne de marche se disloque dans la nuit." },
-      { speaker: 'jardir_young', text: "Reformez les rangs ! REFORMEZ LES RANGS !", emotion: 'angry' },
+      { speaker: 'jardir', text: "Reformez les rangs ! REFORMEZ LES RANGS !", emotion: 'angry' },
       { speaker: 'narrator', text: "Le désert avale ses enfants. L'armée de Krasia ne verra jamais le nord." },
       { speaker: 'narrator', text: "Chapitre 19 — Échec" },
     ],
@@ -3675,12 +3704,13 @@ export const CHAPTER_ROJER_5: ChapterDefinition = {
   act: 5,
   title: 'La Symphonie de la Nuit',
   subtitle: "Ses doigts saignent. Deux seulement sur la main gauche, mais ils suffisent.",
-  heroId: 'rojer_young',
+  heroId: 'rojer',
   nightCount: 3,
   startingNightNumber: 7,
+  demonsPerWave: 6,
+  demonStrength: 3,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['desert_spear'] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -3705,17 +3735,17 @@ export const CHAPTER_ROJER_5: ChapterDefinition = {
       lines: [
         { speaker: 'narrator', text: "Le Creux du Coupeur se prépare. Les bûcherons taillent des pieux. Les femmes tracent des runes sur les murs. Et au centre du village, Rojer accorde ses instruments." },
         { speaker: 'narrator', text: "Un violon dans la main droite. La flûte d'os dans la gauche — coincée entre les deux doigts qui lui restent. Et sa voix." },
-        { speaker: 'rojer_young', text: "Leesha a tracé les runes. Il faut quelqu'un pour les réveiller.", emotion: 'determined' },
+        { speaker: 'rojer', text: "Leesha a tracé les runes. Il faut quelqu'un pour les réveiller.", emotion: 'determined' },
       ],
       nextNodeId: 'r5_intro_2',
     },
     {
-      id: 'r5_intro_2', background: 'village_sunset',
+      id: 'r5_intro_2', background: 'inn_jongleur',
       lines: [
         { speaker: 'narrator', text: "Le soleil descend. Les ombres s'allongent entre les maisons. Les villageois se rassemblent autour de Rojer, comme des enfants autour d'un feu." },
-        { speaker: 'rojer_young', text: "Ce soir, je ne joue pas pour divertir. Je ne joue pas pour calmer. Je joue pour que les murs tiennent.", emotion: 'determined' },
-        { speaker: 'leesha_young', text: "Les runes sont prêts. Quand tu joueras, le réseau s'activera. Chaque note correspond à un type de rune.", emotion: 'hopeful' },
-        { speaker: 'rojer_young', text: "Alors je serai le chef d'orchestre. Et les murs seront mon instrument.", emotion: 'determined' },
+        { speaker: 'rojer', text: "Ce soir, je ne joue pas pour divertir. Je ne joue pas pour calmer. Je joue pour que les murs tiennent.", emotion: 'determined' },
+        { speaker: 'leesha', text: "Les runes sont prêtes. Quand tu joueras, le réseau s'activera. Chaque note correspond à un type de rune.", emotion: 'hopeful' },
+        { speaker: 'rojer', text: "Alors je serai le chef d'orchestre. Et les murs seront mon instrument.", emotion: 'determined' },
       ],
     },
   ],
@@ -3724,17 +3754,17 @@ export const CHAPTER_ROJER_5: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'r5_day1', background: 'forest_village',
+        id: 'r5_day1', background: 'rojer_violin',
         lines: [
           { speaker: 'narrator', text: "La première nuit a été un test. Rojer a joué pendant des heures. Ses doigts — les deux qui restent — sont à vif." },
-          { speaker: 'rojer_young', text: "Les graves activent la pierre et l'os. Les aigus activent la lumière et le vent. Le feu... le feu, c'est la voix.", emotion: 'hopeful' },
+          { speaker: 'rojer', text: "Les graves activent la pierre et l'os. Les aigus activent la lumière et le vent. Le feu... le feu, c'est la voix.", emotion: 'hopeful' },
           { speaker: 'narrator', text: "Leesha examine ses mains. Le regard qu'elle pose sur les moignons dit ce que ses mots ne disent pas." },
         ],
         choices: [
           {
             id: 'push_limits',
             label: "Jouer plus fort, plus longtemps — repousser les limites",
-            hint: "Force démons -1, -3 HP (les mains en sang)",
+            hint: "Force démons -1, -3 PV (les mains en sang)",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'hero_hp_change', delta: -3 },
@@ -3759,14 +3789,14 @@ export const CHAPTER_ROJER_5: ChapterDefinition = {
         id: 'r5_day2', background: 'inn',
         lines: [
           { speaker: 'narrator', text: "Rojer ne dort pas. Il compose. Des mélodies que personne n'a jamais entendues — des harmonies qui font vibrer les runes à travers les murs." },
-          { speaker: 'rojer_young', text: "Ses doigts saignent. Deux seulement sur la main gauche, mais ils suffisent.", emotion: 'sad' },
+          { speaker: 'narrator', text: "Ses doigts saignent. Deux seulement sur la main gauche, mais ils suffisent." },
           { speaker: 'narrator', text: "Leesha lui apporte un onguent. Il refuse. La douleur le garde éveillé. La douleur le garde vivant." },
         ],
         choices: [
           {
             id: 'war_symphony',
             label: "Composer la Symphonie de Guerre — activer toutes les runes simultanément",
-            hint: "+1 Rune de Lumière et +1 Rune d'Os à chaque lieu, -4 HP",
+            hint: "+1 Rune de Lumière et +1 Rune d'Os à chaque lieu, -4 PV",
             effects: [
               { type: 'bonus_ward', wardType: 'light', locationId: 'cutters_hollow' },
               { type: 'bonus_ward', wardType: 'bone', locationId: 'cutters_hollow' },
@@ -3778,7 +3808,7 @@ export const CHAPTER_ROJER_5: ChapterDefinition = {
           {
             id: 'accept_healing',
             label: "Accepter les soins de Leesha, jouer avec mesure",
-            hint: "+3 HP, +1 Rune de Vent en réserve",
+            hint: "+3 PV, +1 Rune de Vent en réserve",
             effects: [
               { type: 'hero_hp_change', delta: 3 },
               { type: 'bonus_reserve_ward', wardType: 'wind' },
@@ -3790,17 +3820,17 @@ export const CHAPTER_ROJER_5: ChapterDefinition = {
     {
       dayNumber: 3,
       dialogueNodes: [{
-        id: 'r5_day3', background: 'village_sunset',
+        id: 'r5_day3', background: 'nightfall',
         lines: [
           { speaker: 'narrator', text: "Le crépuscule. Rojer monte sur l'estrade au centre du village. Les villageois se taisent. Même les enfants sentent que ce soir est différent." },
-          { speaker: 'rojer_young', text: "Quand la nuit tombera, je jouerai. Et tant que je jouerai, les murs tiendront.", emotion: 'determined' },
+          { speaker: 'rojer', text: "Quand la nuit tombera, je jouerai. Et tant que je jouerai, les murs tiendront.", emotion: 'determined' },
           { speaker: 'narrator', text: "Il lève le violon. La flûte d'os brille dans sa main gauche. Deux doigts. C'est assez pour changer le monde." },
         ],
         choices: [
           {
             id: 'full_symphony',
             label: "La Symphonie complète — violon, flûte, voix, toute la nuit",
-            hint: "Force démons -2, -1 démon par vague, -5 HP (au bord de la rupture)",
+            hint: "Force démons -2, -1 démon par vague, -5 PV (au bord de la rupture)",
             effects: [
               { type: 'demon_strength_bonus', bonus: -2 },
               { type: 'extra_demons', count: -1 },
@@ -3810,7 +3840,7 @@ export const CHAPTER_ROJER_5: ChapterDefinition = {
           {
             id: 'steady_rhythm',
             label: "Jouer en alternance — maintenir le rythme sans se détruire",
-            hint: "+1 Rune de Feu à chaque lieu, +1 HP",
+            hint: "+1 Rune de Feu à chaque lieu, +1 PV",
             effects: [
               { type: 'bonus_ward', wardType: 'fire', locationId: 'cutters_hollow' },
               { type: 'bonus_ward', wardType: 'fire', locationId: 'miln' },
@@ -3835,19 +3865,19 @@ export const CHAPTER_ROJER_5: ChapterDefinition = {
     {
       id: 'r5_victory_2', background: 'forest_village',
       lines: [
-        { speaker: 'leesha_young', text: "Rojer ! Tes mains !", emotion: 'scared' },
-        { speaker: 'rojer_young', text: "Mes mains vont bien. Elles font toujours mal. Mais le village tient. C'est tout ce qui compte.", emotion: 'hopeful' },
+        { speaker: 'leesha', text: "Rojer ! Tes mains !", emotion: 'scared' },
+        { speaker: 'rojer', text: "Mes mains vont bien. Elles font toujours mal. Mais le village tient. C'est tout ce qui compte.", emotion: 'hopeful' },
         { speaker: 'narrator', text: "Quand Rojer joue, les murs chantent. Les démons reculent. Et pendant un instant, l'espoir n'est plus un mensonge." },
       ],
     },
   ],
 
   defeatDialogue: [{
-    id: 'r5_defeat', background: 'village_burning',
+    id: 'r5_defeat', background: 'storm',
     lines: [
       { speaker: 'narrator', text: "La corde du violon casse. La flûte glisse des doigts ensanglantés. Le silence tombe — et dans le silence, les chtoniens hurlent." },
-      { speaker: 'rojer_young', text: "Non... pas maintenant... pas comme ça...", emotion: 'scared' },
-      { speaker: 'narrator', text: "Sans musique, les runes s'éteignent un par un. Et Le Creux du Coupeur sombre dans la nuit." },
+      { speaker: 'rojer', text: "Non... pas maintenant... pas comme ça...", emotion: 'scared' },
+      { speaker: 'narrator', text: "Sans musique, les runes s'éteignent une par une. Et le Creux du Coupeur sombre dans la nuit." },
       { speaker: 'narrator', text: "Chapitre 20 — Échec" },
     ],
   }],
@@ -3863,12 +3893,13 @@ export const CHAPTER_ARLEN_6: ChapterDefinition = {
   act: 6,
   title: "Le Retour de l'Homme-Rune",
   subtitle: "Les villageois le regardent avec un mélange de terreur et d'espoir.",
-  heroId: 'arlen_young',
+  heroId: 'arlen',
   nightCount: 4,
   startingNightNumber: 8,
+  demonsPerWave: 6,
+  demonStrength: 2,
   startingPresence: 'cutters_hollow',
   hiddenLocations: [] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -3892,17 +3923,17 @@ export const CHAPTER_ARLEN_6: ChapterDefinition = {
     {
       id: 'a6_intro_1', background: 'road',
       lines: [
-        { speaker: 'narrator', text: "Un homme marche sur la route de Le Creux du Coupeur. Pieds nus dans la poussière. Le crâne rasé. La peau couverte de symboles qui luisent faiblement dans le crépuscule." },
+        { speaker: 'narrator', text: "Un homme marche sur la route du Creux du Coupeur. Pieds nus dans la poussière. Le crâne rasé. La peau couverte de symboles qui luisent faiblement dans le crépuscule." },
         { speaker: 'narrator', text: "Les sentinelles le voient de loin. Elles ne reconnaissent pas un homme. Elles voient un monstre — ou un miracle." },
       ],
       nextNodeId: 'a6_intro_2',
     },
     {
-      id: 'a6_intro_2', background: 'forest_village',
+      id: 'a6_intro_2', background: 'arlen_warded_man',
       lines: [
-        { speaker: 'leesha_young', text: "Par le Créateur... Ces runes sur votre peau. Ce sont des runes offensifs. Ils n'existent plus depuis—", emotion: 'hopeful' },
-        { speaker: 'arlen_young', text: "Depuis la chute du Soleil d'Anoch. Je les ai retrouvés. Et je les ai gravés dans ma chair.", emotion: 'determined' },
-        { speaker: 'rojer_young', text: "Charmant. Et moi qui pensais que mes deux doigts en moins étaient impressionnants.", emotion: 'neutral' },
+        { speaker: 'leesha', text: "Par le Créateur... Ces runes sur votre peau. Ce sont des runes offensives. Elles n'existent plus depuis—", emotion: 'hopeful' },
+        { speaker: 'arlen', text: "Depuis la chute du Soleil d'Anoch. Je les ai retrouvées. Et je les ai gravées dans ma chair.", emotion: 'determined' },
+        { speaker: 'rojer', text: "Charmant. Et moi qui pensais que mes deux doigts en moins étaient impressionnants.", emotion: 'neutral' },
         { speaker: 'narrator', text: "Les villageois le regardent avec un mélange de terreur et d'espoir. Il n'est plus l'un d'eux. Il est quelque chose de nouveau." },
       ],
       nextNodeId: 'a6_intro_3',
@@ -3910,9 +3941,9 @@ export const CHAPTER_ARLEN_6: ChapterDefinition = {
     {
       id: 'a6_intro_3', background: 'village_sunset',
       lines: [
-        { speaker: 'arlen_young', text: "Je ne suis pas venu pour qu'on me regarde. Je suis venu pour vous apprendre à vous battre.", emotion: 'determined' },
+        { speaker: 'arlen', text: "Je ne suis pas venu pour qu'on me regarde. Je suis venu pour vous apprendre à vous battre.", emotion: 'determined' },
         { speaker: 'narrator', text: "Il trace une rune de combat sur un poteau de bois. Le bois se met à luire. Les chtoniens qui rôdent à la lisière reculent." },
-        { speaker: 'arlen_young', text: "Trois cents ans de peur. Ça se termine ici.", emotion: 'angry' },
+        { speaker: 'arlen', text: "Trois cents ans de peur. Ça se termine ici.", emotion: 'angry' },
       ],
     },
   ],
@@ -3921,17 +3952,17 @@ export const CHAPTER_ARLEN_6: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'a6_day1', background: 'forest_village',
+        id: 'a6_day1', background: 'demons_rising',
         lines: [
           { speaker: 'narrator', text: "La première nuit avec l'Homme-Rune. Les chtoniens ont attaqué — et pour la première fois, un homme les a repoussés à mains nues." },
-          { speaker: 'arlen_young', text: "Les runes de combat absorbent l'énergie des démons. Plus ils frappent fort, plus je deviens puissant.", emotion: 'determined' },
-          { speaker: 'leesha_young', text: "C'est fascinant. Et terrifiant. Arlen, tu ne peux pas combattre seul chaque nuit. Ton corps a des limites.", emotion: 'scared' },
+          { speaker: 'arlen', text: "Les runes de combat absorbent l'énergie des démons. Plus elles frappent fort, plus je deviens puissant.", emotion: 'determined' },
+          { speaker: 'leesha', text: "C'est fascinant. Et terrifiant. Arlen, tu ne peux pas combattre seul chaque nuit. Ton corps a des limites.", emotion: 'scared' },
         ],
         choices: [
           {
             id: 'teach_combat_wards',
             label: "Enseigner les runes de combat aux bûcherons",
-            hint: "+2 Pop à chaque lieu (combattants formés), -1 AP",
+            hint: "+2 Pop à chaque lieu (combattants formés), -1 PA",
             effects: [
               { type: 'modify_population', locationId: 'cutters_hollow', delta: 2 },
               { type: 'modify_population', locationId: 'miln', delta: 2 },
@@ -3942,7 +3973,7 @@ export const CHAPTER_ARLEN_6: ChapterDefinition = {
           {
             id: 'solo_hunt',
             label: "Chasser les chtoniens seul à la lisière — réduire leur nombre",
-            hint: "-2 démons par vague, -3 HP (combat direct)",
+            hint: "-2 démons par vague, -3 PV (combat direct)",
             effects: [
               { type: 'extra_demons', count: -2 },
               { type: 'hero_hp_change', delta: -3 },
@@ -3957,9 +3988,9 @@ export const CHAPTER_ARLEN_6: ChapterDefinition = {
         id: 'a6_day2', background: 'ward_book',
         lines: [
           { speaker: 'narrator', text: "Leesha étudie les runes d'Arlen. Elle prend des notes, dessine des schémas, compare avec les écrits de Bruna." },
-          { speaker: 'leesha_young', text: "Tes runes offensifs et mon réseau défensif. Si on les combine, le village deviendrait une arme géante.", emotion: 'hopeful' },
-          { speaker: 'arlen_young', text: "Je me bats à l'instinct. Je ne comprends pas la moitié de ce que font ces runes.", emotion: 'neutral' },
-          { speaker: 'leesha_young', text: "Moi si. Laisse-moi les étudier.", emotion: 'determined' },
+          { speaker: 'leesha', text: "Tes runes offensives et mon réseau défensif. Si on les combine, le village deviendrait une arme géante.", emotion: 'hopeful' },
+          { speaker: 'arlen', text: "Je me bats à l'instinct. Je ne comprends pas la moitié de ce que font ces runes.", emotion: 'neutral' },
+          { speaker: 'leesha', text: "Moi si. Laisse-moi les étudier.", emotion: 'determined' },
         ],
         choices: [
           {
@@ -3993,7 +4024,7 @@ export const CHAPTER_ARLEN_6: ChapterDefinition = {
         lines: [
           { speaker: 'narrator', text: "Des réfugiés arrivent de l'ouest. Leur village a brûlé. Parmi eux, des blessés qui murmurent un nom : l'Homme-Rune." },
           { speaker: 'refugee', text: "On a entendu dire... qu'un homme se bat contre les démons. À mains nues. Que c'est vrai ?", emotion: 'scared' },
-          { speaker: 'arlen_young', text: "C'est vrai. Et bientôt, vous aussi vous pourrez vous battre.", emotion: 'determined' },
+          { speaker: 'arlen', text: "C'est vrai. Et bientôt, vous aussi vous pourrez vous battre.", emotion: 'determined' },
         ],
         choices: [
           {
@@ -4021,17 +4052,17 @@ export const CHAPTER_ARLEN_6: ChapterDefinition = {
     {
       dayNumber: 4,
       dialogueNodes: [{
-        id: 'a6_day4', background: 'village_sunset',
+        id: 'a6_day4', background: 'nightfall',
         lines: [
-          { speaker: 'narrator', text: "Le crépuscule. Arlen se tient sur la barricade nord. Les runes sur sa peau pulsent doucement, en rythme avec ceux des murs." },
-          { speaker: 'arlen_young', text: "Je les sens. Les chtoniens. Ils rassemblent leurs forces. Ce soir, ils viendront en masse.", emotion: 'determined' },
+          { speaker: 'narrator', text: "Le crépuscule. Arlen se tient sur la barricade nord. Les runes sur sa peau pulsent doucement, en rythme avec celles des murs." },
+          { speaker: 'arlen', text: "Je les sens. Les chtoniens. Ils rassemblent leurs forces. Ce soir, ils viendront en masse.", emotion: 'determined' },
           { speaker: 'narrator', text: "Il ferme les yeux. Les runes brillent plus fort. Quand il les rouvre, ses pupilles luisent d'une lumière surnaturelle." },
         ],
         choices: [
           {
             id: 'become_beacon',
             label: "Devenir un phare de runes — attirer les démons sur soi",
-            hint: "Force démons -2 (les démons se concentrent sur Arlen), -4 HP",
+            hint: "Force démons -2 (les démons se concentrent sur Arlen), -4 PV",
             effects: [
               { type: 'demon_strength_bonus', bonus: -2 },
               { type: 'hero_hp_change', delta: -4 },
@@ -4058,25 +4089,25 @@ export const CHAPTER_ARLEN_6: ChapterDefinition = {
       id: 'a6_victory_1', background: 'dawn_victory',
       lines: [
         { speaker: 'narrator', text: "L'aube. Les runes sur la peau d'Arlen s'éteignent lentement. Son corps fume, couvert de sang de démon et du sien." },
-        { speaker: 'narrator', text: "Autour de lui, les bûcherons de Le Creux du Coupeur tiennent des haches runées. Ils ont combattu. Ils ont tenu." },
+        { speaker: 'narrator', text: "Autour de lui, les bûcherons du Creux du Coupeur tiennent des haches runées. Ils ont combattu. Ils ont tenu." },
       ],
       nextNodeId: 'a6_victory_2',
     },
     {
       id: 'a6_victory_2', background: 'forest_village',
       lines: [
-        { speaker: 'arlen_young', text: "Vous voyez ? On peut se battre. On peut gagner. Ce n'est que le début.", emotion: 'determined' },
-        { speaker: 'narrator', text: "L'Homme-Rune. Le Homme-Rune. L'homme qui a montré à l'humanité qu'elle pouvait relever la tête." },
+        { speaker: 'arlen', text: "Vous voyez ? On peut se battre. On peut gagner. Ce n'est que le début.", emotion: 'determined' },
+        { speaker: 'narrator', text: "L'Homme-Rune. L'homme qui a montré à l'humanité qu'elle pouvait relever la tête." },
       ],
     },
   ],
 
   defeatDialogue: [{
-    id: 'a6_defeat', background: 'village_burning',
+    id: 'a6_defeat', background: 'village_siege',
     lines: [
       { speaker: 'narrator', text: "Les runes s'éteignent. La peau d'Arlen se craquelle — les tatouages se fissurent comme du verre brisé." },
-      { speaker: 'arlen_young', text: "Mon corps... les runes ne tiennent plus... J'ai trop poussé...", emotion: 'angry' },
-      { speaker: 'narrator', text: "L'Homme-Rune tombe. Et avec lui, l'espoir de Le Creux du Coupeur." },
+      { speaker: 'arlen', text: "Mon corps... les runes ne tiennent plus... J'ai trop poussé...", emotion: 'angry' },
+      { speaker: 'narrator', text: "L'Homme-Rune tombe. Et avec lui, l'espoir du Creux du Coupeur." },
       { speaker: 'narrator', text: "Chapitre 21 — Échec" },
     ],
   }],
@@ -4092,12 +4123,13 @@ export const CHAPTER_LEESHA_6: ChapterDefinition = {
   act: 6,
   title: 'Le Réseau Vivant',
   subtitle: "Arlen se bat comme un animal. Il ne comprend pas ce qu'il fait. Moi si.",
-  heroId: 'leesha_young',
+  heroId: 'leesha',
   nightCount: 3,
   startingNightNumber: 8,
+  demonsPerWave: 7,
+  demonStrength: 1,
   startingPresence: 'cutters_hollow',
   hiddenLocations: [] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -4120,20 +4152,20 @@ export const CHAPTER_LEESHA_6: ChapterDefinition = {
 
   introDialogue: [
     {
-      id: 'l6_intro_1', background: 'forest_village',
+      id: 'l6_intro_1', background: 'arlen_warded_man',
       lines: [
         { speaker: 'narrator', text: "Leesha observe Arlen se battre. Chaque nuit, il sort seul dans l'obscurité. Chaque matin, il revient couvert de sang." },
         { speaker: 'narrator', text: "C'est magnifique. Et c'est insoutenable." },
-        { speaker: 'leesha_young', text: "Il se bat comme un animal. Il ne comprend pas ce qu'il fait. Moi si.", emotion: 'determined' },
+        { speaker: 'leesha', text: "Il se bat comme un animal. Il ne comprend pas ce qu'il fait. Moi si.", emotion: 'determined' },
       ],
       nextNodeId: 'l6_intro_2',
     },
     {
       id: 'l6_intro_2', background: 'ward_book',
       lines: [
-        { speaker: 'narrator', text: "Les carnets de Leesha sont couverts de schémas. Les runes d'Arlen, disséqués, analysés, cartographiés." },
-        { speaker: 'leesha_young', text: "Ses runes offensifs créent un flux d'énergie. Mon réseau défensif canalise ce flux. Si je relie les deux...", emotion: 'hopeful' },
-        { speaker: 'leesha_young', text: "Le village entier deviendrait un organisme vivant. Un réseau qui se défend, qui attaque, qui guérit.", emotion: 'determined' },
+        { speaker: 'narrator', text: "Les carnets de Leesha sont couverts de schémas. Les runes d'Arlen, disséquées, analysées, cartographiées." },
+        { speaker: 'leesha', text: "Ses runes offensives créent un flux d'énergie. Mon réseau défensif canalise ce flux. Si je relie les deux...", emotion: 'hopeful' },
+        { speaker: 'leesha', text: "Le village entier deviendrait un organisme vivant. Un réseau qui se défend, qui attaque, qui guérit.", emotion: 'determined' },
         { speaker: 'narrator', text: "Il ne reste plus qu'à le construire. En pleine guerre. Sous les assauts des chtoniens." },
       ],
     },
@@ -4143,18 +4175,18 @@ export const CHAPTER_LEESHA_6: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'l6_day1', background: 'forest_village',
+        id: 'l6_day1', background: 'herbalist_hut',
         lines: [
           { speaker: 'narrator', text: "Première nuit du réseau vivant. Les runes de Leesha ont connecté le centre au périmètre. L'énergie circule." },
-          { speaker: 'leesha_young', text: "Les runes offensifs d'Arlen alimentent les défenses. Plus il se bat, plus les murs tiennent.", emotion: 'hopeful' },
-          { speaker: 'arlen_young', text: "Je le sens. Les runes sur ma peau résonnent avec ceux des murs. C'est... étrange.", emotion: 'neutral' },
-          { speaker: 'leesha_young', text: "C'est de la science, Arlen. Pas de la magie.", emotion: 'determined' },
+          { speaker: 'leesha', text: "Les runes offensives d'Arlen alimentent les défenses. Plus il se bat, plus les murs tiennent.", emotion: 'hopeful' },
+          { speaker: 'arlen', text: "Je le sens. Les runes sur ma peau résonnent avec celles des murs. C'est... étrange.", emotion: 'neutral' },
+          { speaker: 'leesha', text: "C'est de la science, Arlen. Pas de la magie.", emotion: 'determined' },
         ],
         choices: [
           {
             id: 'expand_network',
             label: "Étendre le réseau aux positions extérieures",
-            hint: "+1 Rune de Lumière à chaque lieu, -2 HP (nuit de travail intense)",
+            hint: "+1 Rune de Lumière à chaque lieu, -2 PV (nuit de travail intense)",
             effects: [
               { type: 'bonus_ward', wardType: 'light', locationId: 'cutters_hollow' },
               { type: 'bonus_ward', wardType: 'light', locationId: 'miln' },
@@ -4182,9 +4214,9 @@ export const CHAPTER_LEESHA_6: ChapterDefinition = {
         id: 'l6_day2', background: 'bruna_hut',
         lines: [
           { speaker: 'narrator', text: "La cabane de Bruna. Leesha y travaille jour et nuit. Les murs sont couverts de schémas, de calculs, de formules." },
-          { speaker: 'leesha_young', text: "Le réseau a un défaut. Les runes d'os drainent l'énergie trop vite. Il faut un régulateur.", emotion: 'scared' },
+          { speaker: 'leesha', text: "Le réseau a un défaut. Les runes d'os drainent l'énergie trop vite. Il faut un régulateur.", emotion: 'scared' },
           { speaker: 'narrator', text: "Rojer entre, violon à la main. Il joue trois notes. Les runes du mur vibrent en harmonie." },
-          { speaker: 'rojer_young', text: "Un régulateur ? Tu veux dire un chef d'orchestre ?", emotion: 'hopeful' },
+          { speaker: 'rojer', text: "Un régulateur ? Tu veux dire un chef d'orchestre ?", emotion: 'hopeful' },
         ],
         choices: [
           {
@@ -4214,18 +4246,18 @@ export const CHAPTER_LEESHA_6: ChapterDefinition = {
     {
       dayNumber: 3,
       dialogueNodes: [{
-        id: 'l6_day3', background: 'village_sunset',
+        id: 'l6_day3', background: 'leesha_studying',
         lines: [
           { speaker: 'narrator', text: "Le réseau est complet. Leesha se tient au centre, les yeux cernés, les mains tachées d'encre. Autour d'elle, le village pulse." },
-          { speaker: 'leesha_young', text: "Chaque rune est connecté. Chaque mur parle aux autres. Le village est vivant.", emotion: 'hopeful' },
+          { speaker: 'leesha', text: "Chaque rune est connectée. Chaque mur parle aux autres. Le village est vivant.", emotion: 'hopeful' },
           { speaker: 'narrator', text: "Arlen pose sa main sur un mur. Les runes de sa peau s'illuminent en réponse. Le réseau le reconnaît." },
-          { speaker: 'arlen_young', text: "C'est... beau, Leesha. Je ne comprends pas la moitié de ce que tu as fait, mais c'est beau.", emotion: 'hopeful' },
+          { speaker: 'arlen', text: "C'est... beau, Leesha. Je ne comprends pas la moitié de ce que tu as fait, mais c'est beau.", emotion: 'hopeful' },
         ],
         choices: [
           {
             id: 'full_activation',
             label: "Activer le réseau complet — toute l'énergie en une seule nuit",
-            hint: "+1 Rune de chaque type au Centre, mais -4 HP (surcharge)",
+            hint: "+1 Rune de chaque type au Centre, mais -4 PV (surcharge)",
             effects: [
               { type: 'bonus_ward', wardType: 'stone', locationId: 'cutters_hollow' },
               { type: 'bonus_ward', wardType: 'wind', locationId: 'cutters_hollow' },
@@ -4253,7 +4285,7 @@ export const CHAPTER_LEESHA_6: ChapterDefinition = {
 
   victoryDialogue: [
     {
-      id: 'l6_victory_1', background: 'dawn_victory',
+      id: 'l6_victory_1', background: 'sunrise_village',
       lines: [
         { speaker: 'narrator', text: "Le réseau tient. Toute la nuit, l'énergie a circulé — des runes aux murs, des murs aux armes, des armes aux combattants." },
         { speaker: 'narrator', text: "Le Creux du Coupeur n'est plus un village. C'est un organisme. Un être vivant fait de bois, de pierre et de runes." },
@@ -4263,17 +4295,17 @@ export const CHAPTER_LEESHA_6: ChapterDefinition = {
     {
       id: 'l6_victory_2', background: 'forest_village',
       lines: [
-        { speaker: 'leesha_young', text: "Bruna... Tu avais raison. Les runes ne sont pas des murs. Ce sont des veines. Et le village a un cœur.", emotion: 'hopeful' },
-        { speaker: 'narrator', text: "Leesha Paper. L'herboriste de Le Creux du Coupeur. La femme qui a donné un cœur à un village." },
+        { speaker: 'leesha', text: "Bruna... Tu avais raison. Un réseau, c'est vivant. Et le village a un cœur.", emotion: 'hopeful' },
+        { speaker: 'narrator', text: "Leesha Paper. L'herboriste du Creux du Coupeur. La femme qui a donné un cœur à un village." },
       ],
     },
   ],
 
   defeatDialogue: [{
-    id: 'l6_defeat', background: 'village_burning',
+    id: 'l6_defeat', background: 'wards_breaking',
     lines: [
       { speaker: 'narrator', text: "Le réseau surcharge. Les runes explosent en chaîne — trop d'énergie, trop de connexions. Ce qui devait protéger détruit." },
-      { speaker: 'leesha_young', text: "Non ! Le réseau... J'ai mal calculé les flux... C'est ma faute...", emotion: 'scared' },
+      { speaker: 'leesha', text: "Non ! Le réseau... J'ai mal calculé les flux... C'est ma faute...", emotion: 'scared' },
       { speaker: 'narrator', text: "Le cœur du village s'arrête. Et dans le silence, les chtoniens se déversent." },
       { speaker: 'narrator', text: "Chapitre 22 — Échec" },
     ],
@@ -4290,12 +4322,13 @@ export const CHAPTER_JARDIR_6: ChapterDefinition = {
   act: 6,
   title: 'Sharak Ka',
   subtitle: "Ces gens du nord sont faibles. Mais leur science des runes...",
-  heroId: 'jardir_young',
+  heroId: 'jardir',
   nightCount: 4,
   startingNightNumber: 8,
+  demonsPerWave: 7,
+  demonStrength: 3,
   startingPresence: 'desert_spear',
   hiddenLocations: [] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -4318,11 +4351,11 @@ export const CHAPTER_JARDIR_6: ChapterDefinition = {
 
   introDialogue: [
     {
-      id: 'j6_intro_1', background: 'krasia',
+      id: 'j6_intro_1', background: 'sharak_ka_army',
       lines: [
-        { speaker: 'narrator', text: "Un cor de guerre retentit dans la forêt. Les villageois de Le Creux du Coupeur se figent. Des guerriers en robes blanches émergent des arbres, par centaines." },
+        { speaker: 'narrator', text: "Un cor de guerre retentit dans la forêt. Les villageois du Creux du Coupeur se figent. Des guerriers en robes blanches émergent des arbres, par centaines." },
         { speaker: 'narrator', text: "L'armée de Krasia. Dix mille Sharum. Lances runées au poing. Ils n'ont jamais vu de forêt avant ce mois." },
-        { speaker: 'jardir_young', text: "Nous sommes venus de l'autre bout du monde. Et nous n'avons pas traversé le désert pour conquérir des bûcherons.", emotion: 'determined' },
+        { speaker: 'jardir', text: "Nous sommes venus de l'autre bout du monde. Et nous n'avons pas traversé le désert pour conquérir des bûcherons.", emotion: 'determined' },
       ],
       nextNodeId: 'j6_intro_2',
     },
@@ -4330,10 +4363,10 @@ export const CHAPTER_JARDIR_6: ChapterDefinition = {
       id: 'j6_intro_2', background: 'forest_village',
       lines: [
         { speaker: 'narrator', text: "La tension est palpable. Les bûcherons serrent leurs haches. Les Sharum serrent leurs lances. Un mot de travers et le sang coule." },
-        { speaker: 'leesha_young', text: "Des Krasiens. Ici. Les histoires qu'on raconte sur eux...", emotion: 'scared' },
-        { speaker: 'jardir_young', text: "Ces gens du nord sont faibles. Mais leur science des runes... Everam avait raison de m'envoyer ici.", emotion: 'neutral' },
+        { speaker: 'leesha', text: "Des Krasiens. Ici. Les histoires qu'on raconte sur eux...", emotion: 'scared' },
+        { speaker: 'jardir', text: "Ces gens du nord sont faibles. Mais leur science des runes... Everam avait raison de m'envoyer ici.", emotion: 'neutral' },
         { speaker: 'narrator', text: "Jardir regarde Arlen. L'Homme-Rune. Couvert de runes. Les mêmes runes que dans les ruines du désert." },
-        { speaker: 'jardir_young', text: "Arlen. Par Everam. Tu portes les runes des anciens sur ta peau.", emotion: 'hopeful' },
+        { speaker: 'jardir', text: "Arlen. Par Everam. Tu portes les runes des anciens sur ta peau.", emotion: 'hopeful' },
       ],
     },
   ],
@@ -4342,17 +4375,17 @@ export const CHAPTER_JARDIR_6: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'j6_day1', background: 'forest_village',
+        id: 'j6_day1', background: 'krasia_camp',
         lines: [
           { speaker: 'narrator', text: "La première nuit ensemble. Les Sharum à la lisière sud, les bûcherons au nord et à l'est. Deux peuples, un seul ennemi." },
-          { speaker: 'jardir_young', text: "Vos bûcherons se battent avec des haches. Mes Sharum se battent avec des lances. Ensemble, rien ne passe.", emotion: 'determined' },
+          { speaker: 'jardir', text: "Vos bûcherons se battent avec des haches. Mes Sharum se battent avec des lances. Ensemble, rien ne passe.", emotion: 'determined' },
           { speaker: 'narrator', text: "Mais la méfiance persiste. Les Thésiens murmurent. Les Krasiens ricanent. L'alliance est fragile." },
         ],
         choices: [
           {
             id: 'joint_training',
             label: "Organiser un entraînement commun — Sharum et bûcherons",
-            hint: "+2 Pop à la Lisière, +1 Pop à la Barricade, -1 AP",
+            hint: "+2 Pop à la Lisière, +1 Pop à la Barricade, -1 PA",
             effects: [
               { type: 'modify_population', locationId: 'desert_spear', delta: 2 },
               { type: 'modify_population', locationId: 'miln', delta: 1 },
@@ -4377,9 +4410,9 @@ export const CHAPTER_JARDIR_6: ChapterDefinition = {
         id: 'j6_day2', background: 'sharak_ka_army',
         lines: [
           { speaker: 'narrator', text: "Inevera jette les os de démon. Les symboles qu'ils forment la font pâlir sous son voile." },
-          { speaker: 'jardir_young', text: "Que vois-tu ?", emotion: 'neutral' },
+          { speaker: 'jardir', text: "Que vois-tu ?", emotion: 'neutral' },
           { speaker: 'narrator', text: "Un silence. Puis : Un démon ancien. Il vient. Pas un chtonien ordinaire — un esprit. Un maître." },
-          { speaker: 'jardir_young', text: "Sharak Ka. La vraie guerre commence.", emotion: 'determined' },
+          { speaker: 'jardir', text: "Sharak Ka. La vraie guerre commence.", emotion: 'determined' },
         ],
         choices: [
           {
@@ -4410,8 +4443,8 @@ export const CHAPTER_JARDIR_6: ChapterDefinition = {
         id: 'j6_day3', background: 'forest_village',
         lines: [
           { speaker: 'narrator', text: "Un incident. Un Sharum a frappé un bûcheron. Le bûcheron a répondu avec sa hache. Du sang a coulé." },
-          { speaker: 'jardir_young', text: "La discipline de mes hommes n'excuse pas leur mépris. Mais vos bûcherons doivent apprendre le respect.", emotion: 'angry' },
-          { speaker: 'arlen_young', text: "Jardir. On n'a pas le temps pour ça. Les chtoniens ne font pas de différence entre un Krasien et un Thésien.", emotion: 'determined' },
+          { speaker: 'jardir', text: "La discipline de mes hommes n'excuse pas leur mépris. Mais vos bûcherons doivent apprendre le respect.", emotion: 'angry' },
+          { speaker: 'arlen', text: "Jardir. On n'a pas le temps pour ça. Les chtoniens ne font pas de différence entre un Krasien et un Thésien.", emotion: 'determined' },
         ],
         choices: [
           {
@@ -4439,17 +4472,17 @@ export const CHAPTER_JARDIR_6: ChapterDefinition = {
     {
       dayNumber: 4,
       dialogueNodes: [{
-        id: 'j6_day4', background: 'village_sunset',
+        id: 'j6_day4', background: 'nightfall',
         lines: [
-          { speaker: 'narrator', text: "Le crépuscule de la dernière nuit. Jardir se tient entre ses Sharum et les bûcherons de Le Creux du Coupeur." },
-          { speaker: 'jardir_young', text: "Cette nuit, il n'y a pas de Krasiens ni de Thésiens. Il n'y a que des humains. Et des démons.", emotion: 'determined' },
+          { speaker: 'narrator', text: "Le crépuscule de la dernière nuit. Jardir se tient entre ses Sharum et les bûcherons du Creux du Coupeur." },
+          { speaker: 'jardir', text: "Cette nuit, il n'y a pas de Krasiens ni de Thésiens. Il n'y a que des humains. Et des démons.", emotion: 'determined' },
           { speaker: 'narrator', text: "Les deux peuples lèvent leurs armes. Ensemble. Pour la première fois depuis des siècles." },
         ],
         choices: [
           {
             id: 'unified_charge',
             label: "Charge unifiée — Sharum et bûcherons ensemble en première ligne",
-            hint: "Force démons -2, -3 HP (combat en première ligne)",
+            hint: "Force démons -2, -3 PV (combat en première ligne)",
             effects: [
               { type: 'demon_strength_bonus', bonus: -2 },
               { type: 'hero_hp_change', delta: -3 },
@@ -4476,24 +4509,24 @@ export const CHAPTER_JARDIR_6: ChapterDefinition = {
       id: 'j6_victory_1', background: 'dawn_victory',
       lines: [
         { speaker: 'narrator', text: "L'aube. Les Sharum et les bûcherons se tiennent côte à côte parmi les cendres des chtoniens. Le sang se mêle — krasien et thésien, indistinct." },
-        { speaker: 'jardir_young', text: "Everam soit loué. Sharak Ka a forgé ce que la diplomatie n'aurait jamais pu créer.", emotion: 'hopeful' },
+        { speaker: 'jardir', text: "Everam soit loué. Sharak Ka a forgé ce que la diplomatie n'aurait jamais pu créer.", emotion: 'hopeful' },
       ],
       nextNodeId: 'j6_victory_2',
     },
     {
-      id: 'j6_victory_2', background: 'forest_village',
+      id: 'j6_victory_2', background: 'sharak_ka_army',
       lines: [
         { speaker: 'narrator', text: "Jardir regarde les deux peuples. Ensemble. Pas par choix — par nécessité. Mais c'est un début." },
-        { speaker: 'jardir_young', text: "L'alliance tient. Fragile. Mais elle tient. C'est assez pour vaincre.", emotion: 'determined' },
+        { speaker: 'jardir', text: "L'alliance tient. Fragile. Mais elle tient. C'est assez pour vaincre.", emotion: 'determined' },
       ],
     },
   ],
 
   defeatDialogue: [{
-    id: 'j6_defeat', background: 'village_burning',
+    id: 'j6_defeat', background: 'village_siege',
     lines: [
       { speaker: 'narrator', text: "L'alliance se brise dans le chaos. Les Sharum fuient vers le sud. Les bûcherons vers le nord. Chacun pour soi." },
-      { speaker: 'jardir_young', text: "NON ! Restez en formation ! RESTEZ—", emotion: 'angry' },
+      { speaker: 'jardir', text: "NON ! Restez en formation ! RESTEZ—", emotion: 'angry' },
       { speaker: 'narrator', text: "Sharak Ka échoue. Pas à cause des démons — à cause des hommes." },
       { speaker: 'narrator', text: "Chapitre 23 — Échec" },
     ],
@@ -4510,12 +4543,13 @@ export const CHAPTER_ROJER_6: ChapterDefinition = {
   act: 6,
   title: 'Le Maestro',
   subtitle: "Quand Rojer joue, les murs chantent. Les démons reculent.",
-  heroId: 'rojer_young',
+  heroId: 'rojer',
   nightCount: 3,
   startingNightNumber: 8,
+  demonsPerWave: 6,
+  demonStrength: 3,
   startingPresence: 'cutters_hollow',
   hiddenLocations: [] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
   locationOverrides: {
@@ -4538,11 +4572,11 @@ export const CHAPTER_ROJER_6: ChapterDefinition = {
 
   introDialogue: [
     {
-      id: 'r6_intro_1', background: 'forest_village',
+      id: 'r6_intro_1', background: 'rojer_violin',
       lines: [
         { speaker: 'narrator', text: "Le Creux du Coupeur est un orchestre. Les runes de Leesha sont les instruments. Les guerriers sont les musiciens. Et Rojer est le chef." },
         { speaker: 'narrator', text: "Il monte sur l'estrade centrale. Le violon dans la main droite. La flûte d'os dans la gauche. Les bandages sur ses doigts mutilés sont déjà rouges." },
-        { speaker: 'rojer_young', text: "Chaque mélodie active un type de rune. La pierre résonne dans les graves. La lumière vibre dans les aigus. Le feu... le feu brûle dans la voix.", emotion: 'determined' },
+        { speaker: 'rojer', text: "Chaque mélodie active un type de rune. La pierre résonne dans les graves. La lumière vibre dans les aigus. Le feu... le feu brûle dans la voix.", emotion: 'determined' },
       ],
       nextNodeId: 'r6_intro_2',
     },
@@ -4550,8 +4584,8 @@ export const CHAPTER_ROJER_6: ChapterDefinition = {
       id: 'r6_intro_2', background: 'village_sunset',
       lines: [
         { speaker: 'narrator', text: "Arlen pose la main sur l'épaule de Rojer. Les runes de sa peau pulsent doucement." },
-        { speaker: 'arlen_young', text: "Sans ta musique, mes runes ne sont que des dessins. C'est toi qui les fais vivre.", emotion: 'hopeful' },
-        { speaker: 'rojer_young', text: "Alors je jouerai jusqu'à l'aube. Ou jusqu'à ce que mes doigts lâchent. On verra ce qui arrive en premier.", emotion: 'determined' },
+        { speaker: 'arlen', text: "Sans ta musique, mes runes ne sont que des dessins. C'est toi qui les fais vivre.", emotion: 'hopeful' },
+        { speaker: 'rojer', text: "Alors je jouerai jusqu'à l'aube. Ou jusqu'à ce que mes doigts lâchent. On verra ce qui arrive en premier.", emotion: 'determined' },
       ],
     },
   ],
@@ -4560,17 +4594,17 @@ export const CHAPTER_ROJER_6: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'r6_day1', background: 'forest_village',
+        id: 'r6_day1', background: 'village_siege',
         lines: [
-          { speaker: 'narrator', text: "La première nuit. Rojer a joué sans relâche. Chaque fois qu'un mur faiblissait, il changeait de mélodie, activait un autre rune." },
-          { speaker: 'rojer_young', text: "Les graves pour la pierre. Les aigus pour la lumière. Un trille pour le vent. Un accord mineur pour l'os. Et ma voix... pour le feu.", emotion: 'hopeful' },
+          { speaker: 'narrator', text: "La première nuit. Rojer a joué sans relâche. Chaque fois qu'un mur faiblissait, il changeait de mélodie, activait une autre rune." },
+          { speaker: 'rojer', text: "Les graves pour la pierre. Les aigus pour la lumière. Un trille pour le vent. Un accord mineur pour l'os. Et ma voix... pour le feu.", emotion: 'hopeful' },
           { speaker: 'narrator', text: "Mais son corps paie le prix. Les bandages sont trempés de sang. Ses bras tremblent." },
         ],
         choices: [
           {
             id: 'melody_rotation',
             label: "Créer un système de rotation — alterner les mélodies pour économiser ses forces",
-            hint: "+1 Rune de Vent en réserve, +1 Rune de Pierre en réserve, +1 HP",
+            hint: "+1 Rune de Vent en réserve, +1 Rune de Pierre en réserve, +1 PV",
             effects: [
               { type: 'bonus_reserve_ward', wardType: 'wind' },
               { type: 'bonus_reserve_ward', wardType: 'stone' },
@@ -4580,7 +4614,7 @@ export const CHAPTER_ROJER_6: ChapterDefinition = {
           {
             id: 'max_volume',
             label: "Jouer à pleine puissance — chaque note compte",
-            hint: "Force démons -1, +1 Rune de Lumière à chaque lieu, -3 HP",
+            hint: "Force démons -1, +1 Rune de Lumière à chaque lieu, -3 PV",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'bonus_ward', wardType: 'light', locationId: 'cutters_hollow' },
@@ -4598,15 +4632,15 @@ export const CHAPTER_ROJER_6: ChapterDefinition = {
         id: 'r6_day2', background: 'inn',
         lines: [
           { speaker: 'narrator', text: "Leesha examine les mains de Rojer. Deux doigts sur la gauche. Cinq sur la droite. Tous à vif." },
-          { speaker: 'leesha_young', text: "Rojer, si tu continues comme ça, tu perdras tes derniers doigts.", emotion: 'scared' },
-          { speaker: 'rojer_young', text: "Et si j'arrête de jouer, tout le monde ici perd tout.", emotion: 'sad' },
+          { speaker: 'leesha', text: "Rojer, si tu continues comme ça, tu perdras tes derniers doigts.", emotion: 'scared' },
+          { speaker: 'rojer', text: "Et si j'arrête de jouer, tout le monde ici perd tout.", emotion: 'sad' },
           { speaker: 'narrator', text: "Quand Rojer joue, les murs chantent. Les démons reculent. Et pendant un instant, l'espoir n'est plus un mensonge." },
         ],
         choices: [
           {
             id: 'bone_splints',
             label: "Leesha fabrique des attelles runées pour ses doigts",
-            hint: "+2 HP, +1 Rune d'Os en réserve (les attelles en os amplifient le son)",
+            hint: "+2 PV, +1 Rune d'Os en réserve (les attelles en os amplifient le son)",
             effects: [
               { type: 'hero_hp_change', delta: 2 },
               { type: 'bonus_reserve_ward', wardType: 'bone' },
@@ -4615,7 +4649,7 @@ export const CHAPTER_ROJER_6: ChapterDefinition = {
           {
             id: 'raw_performance',
             label: "Jouer à mains nues — la douleur rend la musique plus vraie",
-            hint: "Force démons -1, +1 Rune de Feu en réserve, -4 HP",
+            hint: "Force démons -1, +1 Rune de Feu en réserve, -4 PV",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'bonus_reserve_ward', wardType: 'fire' },
@@ -4628,18 +4662,18 @@ export const CHAPTER_ROJER_6: ChapterDefinition = {
     {
       dayNumber: 3,
       dialogueNodes: [{
-        id: 'r6_day3', background: 'village_sunset',
+        id: 'r6_day3', background: 'nightfall',
         lines: [
           { speaker: 'narrator', text: "Dernière nuit. Rojer se lève. Ses jambes tremblent. Ses mains saignent. Mais il monte sur l'estrade." },
-          { speaker: 'rojer_young', text: "Ce soir, je joue le morceau final. Celui que je compose depuis que j'ai deux doigts et un rêve.", emotion: 'determined' },
+          { speaker: 'rojer', text: "Ce soir, je joue le morceau final. Celui que je compose depuis que j'ai deux doigts et un rêve.", emotion: 'determined' },
           { speaker: 'narrator', text: "Les villageois se taisent. Les Sharum s'arrêtent. Même le vent retient son souffle." },
-          { speaker: 'rojer_young', text: "La Symphonie de Le Creux du Coupeur. Pour les morts. Pour les vivants. Pour ceux qui se battent.", emotion: 'determined' },
+          { speaker: 'rojer', text: "La Symphonie du Creux du Coupeur. Pour les morts. Pour les vivants. Pour ceux qui se battent.", emotion: 'determined' },
         ],
         choices: [
           {
             id: 'masterpiece',
             label: "Le Chef-d'œuvre — tout donner, corps et âme",
-            hint: "Force démons -2, -1 démon par vague, -6 HP (sacrifice total)",
+            hint: "Force démons -2, -1 démon par vague, -6 PV (sacrifice total)",
             effects: [
               { type: 'demon_strength_bonus', bonus: -2 },
               { type: 'extra_demons', count: -1 },
@@ -4676,18 +4710,18 @@ export const CHAPTER_ROJER_6: ChapterDefinition = {
     {
       id: 'r6_victory_2', background: 'forest_village',
       lines: [
-        { speaker: 'leesha_young', text: "Rojer !", emotion: 'scared' },
-        { speaker: 'rojer_young', text: "Je suis là. Je suis là. J'ai juste... besoin d'une minute.", emotion: 'hopeful' },
-        { speaker: 'narrator', text: "Rojer Halfgrip. Le Maestro. L'homme aux deux doigts qui fait chanter les runes et pleurer les démons. Le chef d'orchestre de la bataille de Le Creux du Coupeur." },
+        { speaker: 'leesha', text: "Rojer !", emotion: 'scared' },
+        { speaker: 'rojer', text: "Je suis là. Je suis là. J'ai juste... besoin d'une minute.", emotion: 'hopeful' },
+        { speaker: 'narrator', text: "Rojer Halfgrip. Le Maestro. L'homme aux deux doigts qui fait chanter les runes et pleurer les démons. Le chef d'orchestre de la bataille du Creux du Coupeur." },
       ],
     },
   ],
 
   defeatDialogue: [{
-    id: 'r6_defeat', background: 'village_burning',
+    id: 'r6_defeat', background: 'storm',
     lines: [
-      { speaker: 'narrator', text: "Le violon se brise. La flûte tombe. Et le silence qui suit est le son le plus terrible que Le Creux du Coupeur ait jamais entendu." },
-      { speaker: 'rojer_young', text: "Mes mains... Je ne sens plus mes mains...", emotion: 'scared' },
+      { speaker: 'narrator', text: "Le violon se brise. La flûte tombe. Et le silence qui suit est le son le plus terrible que le Creux du Coupeur ait jamais entendu." },
+      { speaker: 'rojer', text: "Mes mains... Je ne sens plus mes mains...", emotion: 'scared' },
       { speaker: 'narrator', text: "Sans musique, les runes meurent. Et sans runes, Le Creux du Coupeur meurt." },
       { speaker: 'narrator', text: "Chapitre 24 — Échec" },
     ],
@@ -4702,16 +4736,18 @@ export const CHAPTER_ROJER_6: ChapterDefinition = {
 export const CHAPTER_FINAL: ChapterDefinition = {
   id: 25,
   act: 0,
-  title: "La Bataille de Le Creux du Coupeur",
+  title: "La Bataille du Creux du Coupeur",
   subtitle: "L'humanité ne se cache plus. L'humanité se bat.",
-  heroId: 'arlen_young',
+  heroId: 'arlen',
   nightCount: 5,
   startingNightNumber: 8,
+  demonsPerWave: 4,
+  demonStrength: 3,
   startingPresence: 'cutters_hollow',
   hiddenLocations: [] as any,
-  availableWards: ['stone', 'wind', 'fire', 'light', 'bone'] as WardType[],
   fireCanKill: true,
   maxComboSize: 3,
+  finalBoss: true,
   locationOverrides: {
     cutters_hollow: { name: "Le Creux du Coupeur — Centre", startPop: 12, terrain: 'forest' as any },
     miln: { name: 'Barricade Nord', startPop: 6, terrain: 'forest' as any },
@@ -4732,45 +4768,45 @@ export const CHAPTER_FINAL: ChapterDefinition = {
 
   introDialogue: [
     {
-      id: 'f_intro_1', background: 'forest_village',
+      id: 'f_intro_1', background: 'refugees',
       lines: [
-        { speaker: 'narrator', text: "Le Creux du Coupeur. Le village de bûcherons au cœur de la forêt. C'est ici que tout a commencé — et c'est ici que tout va se décider." },
+        { speaker: 'narrator', text: "Le Creux du Coupeur. Un village de bûcherons au cœur de la forêt. C'est ici que les quatre routes se sont rejointes. Et c'est ici que tout va se décider." },
         { speaker: 'narrator', text: "Des réfugiés affluent de toute la région. Les chtoniens sont plus agressifs que jamais, comme s'ils sentaient quelque chose changer." },
-        { speaker: 'narrator', text: "Et au milieu du chaos, un homme arrive. Couvert de runes tatoués sur chaque centimètre de peau. Les yeux brûlants de détermination." },
+        { speaker: 'narrator', text: "Au milieu du chaos, Arlen revient de sa ronde. Les runes sur sa peau brillent encore, et il ne ramène pas de bonnes nouvelles." },
       ],
       nextNodeId: 'f_intro_2',
     },
     {
-      id: 'f_intro_2', background: 'forest_village',
+      id: 'f_intro_2', background: 'arlen_warded_man',
       lines: [
-        { speaker: 'arlen_young', text: "Je suis Arlen Bales. De Ruisseau de Tibbet. Je suis revenu.", emotion: 'determined' },
-        { speaker: 'leesha_young', text: "Ces runes sur votre peau... C'est impossible. Ce sont des runes offensifs — ils n'existent plus depuis—", emotion: 'hopeful' },
-        { speaker: 'arlen_young', text: "Depuis la chute. Oui. Je les ai retrouvés. À Soleil d'Anoch.", emotion: 'determined' },
-        { speaker: 'rojer_young', text: "Et moi qui croyais être spécial avec mon luth... Enchanté. Rojer Halfgrip, Jongleur.", emotion: 'neutral' },
+        { speaker: 'arlen', text: "J'ai compté leurs traces jusqu'à la rivière. Ils ne chassent plus. Ils s'assemblent.", emotion: 'determined' },
+        { speaker: 'leesha', text: "Quelque chose les commande. Le réseau le sent : une pression, toujours au même endroit, comme un doigt posé sur une corde.", emotion: 'hopeful' },
+        { speaker: 'arlen', text: "Le démon de l'esprit dont parlaient les os d'Inevera. Il a fini d'observer.", emotion: 'determined' },
+        { speaker: 'rojer', text: "Un chef d'orchestre, donc. J'ai toujours détesté qu'on me dicte le tempo.", emotion: 'neutral' },
       ],
       nextNodeId: 'f_intro_jardir',
     },
     {
-      id: 'f_intro_jardir', background: 'krasia',
+      id: 'f_intro_jardir', background: 'sharak_ka_army',
       lines: [
-        { speaker: 'narrator', text: "Un cor de guerre retentit à la lisière sud. Des guerriers en robes blanches émergent de la forêt, lances au poing." },
-        { speaker: 'jardir_young', text: "Arlen! Par Everam, tu es vivant. J'ai mené mes Sharum à travers le désert en suivant les chtoniens.", emotion: 'determined' },
-        { speaker: 'arlen_young', text: "Jardir... Tu es venu.", emotion: 'hopeful' },
-        { speaker: 'jardir_young', text: "Sharak Ka — la Première Guerre — ne se gagne pas seul. Mes guerriers tiendront la lisière sud.", emotion: 'determined' },
-        { speaker: 'leesha_young', text: "Des Krasiens ? Ici ? Je ne sais pas si les villageois—", emotion: 'scared' },
-        { speaker: 'jardir_young', text: "Cette nuit, il n'y a pas de Krasiens ni de Thésiens. Il n'y a que des humains. Et des démons.", emotion: 'angry' },
+        { speaker: 'narrator', text: "Le cor de guerre krasien retentit à la lisière sud. Jardir traverse la place, lance au poing, et les bûcherons s'écartent sans baisser les yeux." },
+        { speaker: 'jardir', text: "Mes éclaireurs sont rentrés. Un sur trois. Il a envoyé ses princes devant lui : il viendra le dernier soir.", emotion: 'determined' },
+        { speaker: 'arlen', text: "Alors on tient jusque-là. Et quand il se montre, il est à moi.", emotion: 'hopeful' },
+        { speaker: 'jardir', text: "À nous, Par'chin. Sharak Ka ne se gagne pas seul. Mes guerriers tiendront la lisière sud.", emotion: 'determined' },
+        { speaker: 'leesha', text: "Et mes bûcherons les barricades. Il y a un mois, ils se seraient entretués.", emotion: 'scared' },
+        { speaker: 'jardir', text: "Cette nuit, il n'y a pas de Krasiens ni de Thésiens. Il n'y a que des humains. Et des démons.", emotion: 'angry' },
       ],
       nextNodeId: 'f_intro_3',
     },
     {
       id: 'f_intro_3', background: 'village_sunset',
       lines: [
-        { speaker: 'leesha_young', text: "Les chtoniens convergent vers le village. Plus que jamais. Comme une armée.", emotion: 'scared' },
-        { speaker: 'arlen_young', text: "Alors on va se battre. Plus de runes passifs. Plus de peur. Cette nuit, c'est nous qui attaquons.", emotion: 'determined' },
-        { speaker: 'rojer_young', text: "Ma musique peut les ralentir. Les troubler. Si je joue pendant que vous combattez...", emotion: 'determined' },
-        { speaker: 'jardir_young', text: "Mes Sharum protégeront les flancs. Everam est avec nous.", emotion: 'determined' },
-        { speaker: 'leesha_young', text: "Et mes réseaux de runes peuvent canaliser l'énergie. Ensemble, nous pouvons tenir.", emotion: 'determined' },
-        { speaker: 'narrator', text: "Quatre héros. Quatre chemins. Réunis pour la première fois dans la nuit la plus sombre d'Ala." },
+        { speaker: 'leesha', text: "Les chtoniens convergent vers le village. Plus que jamais. Comme une armée.", emotion: 'scared' },
+        { speaker: 'arlen', text: "Alors on va se battre. Plus de runes passives. Plus de peur. Cette nuit, c'est nous qui attaquons.", emotion: 'determined' },
+        { speaker: 'rojer', text: "Ma musique peut les ralentir. Les troubler. Si je joue pendant que vous combattez...", emotion: 'determined' },
+        { speaker: 'jardir', text: "Mes Sharum protégeront les flancs. Everam est avec nous.", emotion: 'determined' },
+        { speaker: 'leesha', text: "Et mes réseaux de runes peuvent canaliser l'énergie. Ensemble, nous pouvons tenir.", emotion: 'determined' },
+        { speaker: 'narrator', text: "Quatre héros. Quatre chemins. Côte à côte dans la nuit la plus sombre d'Ala." },
         { speaker: 'narrator', text: "Cinq nuits. Cinq nuits pour prouver que l'humanité peut se relever. Que la peur n'est pas une fatalité." },
       ],
     },
@@ -4780,17 +4816,17 @@ export const CHAPTER_FINAL: ChapterDefinition = {
     {
       dayNumber: 1,
       dialogueNodes: [{
-        id: 'f_day1', background: 'forest_village',
+        id: 'f_day1', background: 'demons_rising',
         lines: [
           { speaker: 'narrator', text: "Première nuit passée. Les chtoniens ont été repoussés — pour la première fois, par la force, pas par la peur." },
-          { speaker: 'arlen_young', text: "Les runes de combat fonctionnent. Mais les villageois ne savent pas se battre. Si les runes cèdent, ils paniquent.", emotion: 'determined' },
-          { speaker: 'leesha_young', text: "Je peux former les femmes à tracer des runes de secours. Ou je continue mes recherches sur les combinaisons triples.", emotion: 'determined' },
+          { speaker: 'arlen', text: "Les runes de combat fonctionnent. Mais les villageois ne savent pas se battre. Si les runes cèdent, ils paniquent.", emotion: 'determined' },
+          { speaker: 'leesha', text: "Je peux former les femmes à tracer des runes de secours. Ou je continue mes recherches sur les combinaisons triples.", emotion: 'determined' },
         ],
         choices: [
           {
             id: 'train_villagers',
             label: "Former les villageois au tracé des runes",
-            hint: "+2 Pop à chaque position, -1 AP",
+            hint: "+2 Pop à chaque position, -1 PA",
             effects: [
               { type: 'modify_population', locationId: 'cutters_hollow', delta: 2 },
               { type: 'modify_population', locationId: 'miln', delta: 2 },
@@ -4816,14 +4852,14 @@ export const CHAPTER_FINAL: ChapterDefinition = {
         lines: [
           { speaker: 'narrator', text: "Un convoi de réfugiés arrive de l'ouest. Parmi eux, des blessés et des enfants." },
           { speaker: 'refugee', text: "Notre village a été rasé. Les chtoniens... ils étaient organisés. Comme s'ils avaient un chef.", emotion: 'scared' },
-          { speaker: 'arlen_young', text: "Un chef chtonien. Un démon ancien. C'est lui qui dirige l'assaut contre Le Creux du Coupeur.", emotion: 'angry' },
-          { speaker: 'rojer_young', text: "Je peux aller à la lisière sud jouer pour les ralentir. Ma musique les perturbe. Mais je serai exposé.", emotion: 'determined' },
+          { speaker: 'arlen', text: "Un démon de l'esprit. C'est lui qui dirige l'assaut contre le Creux du Coupeur.", emotion: 'angry' },
+          { speaker: 'rojer', text: "Je peux aller à la lisière sud jouer pour les ralentir. Ma musique les perturbe. Mais je serai exposé.", emotion: 'determined' },
         ],
         choices: [
           {
             id: 'send_rojer',
             label: "Envoyer Rojer jouer à la Lisière Sud",
-            hint: "Force démons -1, +1 Rune de Vent à la Lisière, mais -2 HP",
+            hint: "Force démons -1, +1 Rune de Vent à la Lisière, mais -2 PV",
             effects: [
               { type: 'demon_strength_bonus', bonus: -1 },
               { type: 'bonus_ward', wardType: 'wind', locationId: 'desert_spear' },
@@ -4847,8 +4883,8 @@ export const CHAPTER_FINAL: ChapterDefinition = {
       dialogueNodes: [{
         id: 'f_day3', background: 'ward_book',
         lines: [
-          { speaker: 'leesha_young', text: "J'ai percé le secret du réseau triple. Pierre, feu, os — combinés, ils créent un mur que même un démon ancien ne peut franchir.", emotion: 'hopeful' },
-          { speaker: 'arlen_young', text: "On n'a pas assez de matériaux pour protéger tout le village. Il faut choisir.", emotion: 'determined' },
+          { speaker: 'leesha', text: "J'ai percé le secret du réseau triple. Pierre, feu, os — combinés, ils créent un mur que même un démon de l'esprit ne peut franchir.", emotion: 'hopeful' },
+          { speaker: 'arlen', text: "On n'a pas assez de matériaux pour protéger tout le village. Il faut choisir.", emotion: 'determined' },
         ],
         choices: [
           {
@@ -4876,18 +4912,18 @@ export const CHAPTER_FINAL: ChapterDefinition = {
     {
       dayNumber: 4,
       dialogueNodes: [{
-        id: 'f_day4', background: 'village_sunset',
+        id: 'f_day4', background: 'village_siege',
         lines: [
           { speaker: 'narrator', text: "Dernière nuit. Le ciel est rouge sang. Les chtoniens grondent dans la forêt, plus nombreux que jamais." },
-          { speaker: 'arlen_young', text: "Cette nuit, ils enverront tout. Le démon ancien viendra en personne. Je le sens.", emotion: 'determined' },
-          { speaker: 'leesha_young', text: "J'ai préparé un onguent de rune concentré. On peut l'appliquer sur les défenses... ou sur toi, Arlen.", emotion: 'neutral' },
-          { speaker: 'rojer_young', text: "Si on renforce Arlen, il pourra affronter le démon ancien. Mais le village sera plus vulnérable.", emotion: 'scared' },
+          { speaker: 'arlen', text: "Cette nuit, ils enverront tout. Le démon de l'esprit viendra en personne. Je le sens.", emotion: 'determined' },
+          { speaker: 'leesha', text: "J'ai préparé un onguent de rune concentré. On peut l'appliquer sur les défenses... ou sur toi, Arlen.", emotion: 'neutral' },
+          { speaker: 'rojer', text: "Si on renforce Arlen, il pourra affronter le démon de l'esprit. Mais le village sera plus vulnérable.", emotion: 'scared' },
         ],
         choices: [
           {
             id: 'empower_arlen',
-            label: "Appliquer l'onguent sur Arlen — affronter le démon ancien",
-            hint: "Force démons -2 (aura), mais -3 HP (douleur des runes activées)",
+            label: "Appliquer l'onguent sur Arlen — affronter le démon de l'esprit",
+            hint: "Force démons -2 (aura), mais -3 PV (douleur des runes activées)",
             effects: [
               { type: 'demon_strength_bonus', bonus: -2 },
               { type: 'hero_hp_change', delta: -3 },
@@ -4914,29 +4950,29 @@ export const CHAPTER_FINAL: ChapterDefinition = {
     {
       id: 'f_victory_1', background: 'dawn_victory',
       lines: [
-        { speaker: 'narrator', text: "L'aube. La cinquième aube. Et Le Creux du Coupeur tient debout." },
-        { speaker: 'narrator', text: "La forêt est silencieuse. Pour la première fois depuis des générations, les chtoniens n'ont pas gagné. Ils ont été battus." },
+        { speaker: 'narrator', text: "L'aube. La cinquième aube. Et le Creux du Coupeur tient debout." },
+        { speaker: 'narrator', text: "La forêt est silencieuse. Le démon de l'esprit s'est dissous avec les dernières ombres. Pour la première fois depuis des générations, les chtoniens n'ont pas gagné." },
         { speaker: 'narrator', text: "Au centre du village, Arlen Bales se tient debout. Couvert de sang — le sien et celui des démons. Les runes sur sa peau brillent encore." },
       ],
       nextNodeId: 'f_victory_2',
     },
     {
-      id: 'f_victory_2', background: 'dawn_victory',
+      id: 'f_victory_2', background: 'sunrise_village',
       lines: [
-        { speaker: 'leesha_young', text: "On a réussi. Arlen... on a réussi.", emotion: 'hopeful' },
-        { speaker: 'rojer_young', text: "Les gens chantent. Vous entendez ? Ils chantent.", emotion: 'hopeful' },
-        { speaker: 'arlen_young', text: "Ce n'est que le début. Si un village peut se battre, tous les villages peuvent se battre.", emotion: 'determined' },
+        { speaker: 'leesha', text: "On a réussi. Arlen... on a réussi.", emotion: 'hopeful' },
+        { speaker: 'rojer', text: "Les gens chantent. Vous entendez ? Ils chantent.", emotion: 'hopeful' },
+        { speaker: 'arlen', text: "Ce n'est que le début. Si un village peut se battre, tous les villages peuvent se battre.", emotion: 'determined' },
       ],
       nextNodeId: 'f_victory_3',
     },
     {
       id: 'f_victory_3', background: 'dawn_victory',
       lines: [
-        { speaker: 'narrator', text: "Autour d'eux, les villageois de Le Creux du Coupeur ramassent des armes runées. Des bûcherons hier. Des guerriers aujourd'hui." },
-        { speaker: 'narrator', text: "La nouvelle va se répandre. De village en village, de cité en cité. L'Homme Runeé a prouvé que les démons peuvent être vaincus." },
+        { speaker: 'narrator', text: "Autour d'eux, les villageois du Creux du Coupeur ramassent des armes runées. Des bûcherons hier. Des guerriers aujourd'hui." },
+        { speaker: 'narrator', text: "La nouvelle va se répandre. De village en village, de cité en cité. L'Homme-Rune a prouvé que les démons peuvent être vaincus." },
         { speaker: 'narrator', text: "L'humanité ne se cache plus derrière ses runes." },
         { speaker: 'narrator', text: "L'humanité se bat." },
-        { speaker: 'narrator', text: "— Fin du Livre 1 : The Homme-Rune —" },
+        { speaker: 'narrator', text: "— Fin du Livre 1 : L'Homme-Rune —" },
       ],
     },
   ],
@@ -4944,9 +4980,9 @@ export const CHAPTER_FINAL: ChapterDefinition = {
   defeatDialogue: [{
     id: 'f_defeat', background: 'village_burning',
     lines: [
-      { speaker: 'narrator', text: "Les runes cèdent. Le Creux du Coupeur s'embrase. Le démon ancien rugit de triomphe dans la nuit." },
-      { speaker: 'arlen_young', text: "Non... C'est pas possible. Les runes... les runes devaient tenir !", emotion: 'angry' },
-      { speaker: 'narrator', text: "L'espoir meurt avec le village. L'Homme Runeé a échoué. Et l'humanité reste prisonnière de sa peur, pour toujours." },
+      { speaker: 'narrator', text: "Les runes cèdent. Le Creux du Coupeur s'embrase. Le démon de l'esprit contemple son œuvre, silencieux, dans la nuit." },
+      { speaker: 'arlen', text: "Non... C'est pas possible. Les runes... les runes devaient tenir !", emotion: 'angry' },
+      { speaker: 'narrator', text: "L'espoir meurt avec le village. L'Homme-Rune a échoué. Et l'humanité reste prisonnière de sa peur, pour toujours." },
       { speaker: 'narrator', text: "Chapitre 25 — Échec" },
     ],
   }],

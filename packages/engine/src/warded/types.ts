@@ -22,6 +22,10 @@ export interface Location {
   fallen: boolean;
   fallenNightsAgo: number; // for Horde tracking
   stockpile: ResourceStockpile;
+  // Protections de la vague en cours
+  bulwarkActive?: boolean;
+  comboDefense?: number;
+  forbiddance?: number; // vagues restantes sous Cercle d'interdiction
 }
 
 export interface WardSlot {
@@ -107,6 +111,9 @@ export interface DemonAtLocation {
   currentStrength: number; // after Swarm, Prince, damage
   swarmed: boolean;
   revealed: boolean; // Light ward passive reveals demon type to player
+  lullaby?: boolean;  // endormi : n'attaque pas cette vague
+  repelled?: boolean; // déjà repoussé cette vague
+  frozen?: boolean;   // figé : n'attaque pas cette vague
 }
 
 // --- Heroes ---
@@ -148,7 +155,7 @@ export interface TalentDefinition {
   cost: number; // stars required
   tier: 1 | 2 | 3;
   effect: {
-    type: 'ap_bonus' | 'hp_bonus' | 'ward_power' | 'extra_activation' | 'resource_bonus' | 'heal_dawn';
+    type: 'ap_bonus' | 'hp_bonus' | 'ward_power' | 'presence_defense' | 'resource_bonus' | 'heal_dawn';
     value: number;
   };
 }
@@ -193,6 +200,7 @@ export interface GameState {
     demonStrengthBonus: number;
     forcedSurge?: DemonSurgeType;
     apModifier: number;
+    wardsProtected?: boolean; // aucune usure cette nuit
   };
   campaignFlags?: Record<string, boolean | number>;
 
@@ -203,10 +211,25 @@ export interface GameState {
 
   // Talent effects (applied from campaign save)
   talentEffects: {
-    extraActivations: number;
+    apBonus: number;
+    presenceDefense: number;
     resourceBonus: number;
     healDawn: number;
+    wardPower: number;
   };
+
+  // Compteurs de fin de partie
+  stats: { demonsKilled: number; activationsUsed: number; wardsCrafted: number };
+
+  // Marqueurs de vague, de nuit ou de jour
+  mindProtection?: number;
+  nightRepairUsed?: boolean;
+  horaInkGained?: boolean;
+  symphonyActive?: boolean;
+  surgeOfWillUsed?: number;
+  chapterDemons?: number; // démons par vague imposés par le chapitre
+  chapterStrength?: number; // force ajoutée ou retirée à chaque démon du chapitre
+  finalBoss?: boolean; // un démon de l'esprit mène la toute dernière vague
 
   // Ward usage tracking (for adaptive demons)
   wardUsageStats: Record<WardType, number>;
