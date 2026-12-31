@@ -29,13 +29,18 @@ export interface DialogueNode {
 
 // --- Effects ---
 
+/** Lieu précis, ou lieu choisi au moment où l'effet s'applique. */
+export type EffectLocation = LocationId | 'presence' | 'weakest';
+
 export type CampaignEffect =
-  | { type: 'modify_population'; locationId: LocationId; delta: number }
-  | { type: 'add_resources'; locationId: LocationId; resource: ResourceType; amount: number }
+  | { type: 'modify_population'; locationId: EffectLocation; delta: number }
+  | { type: 'add_resources'; locationId: EffectLocation; resource: ResourceType; amount: number }
   | { type: 'extra_demons'; count: number }
   | { type: 'demon_strength_bonus'; bonus: number }
   | { type: 'bonus_ward'; wardType: WardType; locationId: LocationId }
-  | { type: 'bonus_reserve_ward'; wardType: WardType }
+  | { type: 'bonus_reserve_ward'; wardType: WardType | 'random' }
+  | { type: 'ward_durability'; delta: number }
+  | { type: 'protect_wards' }
   | { type: 'hero_hp_change'; delta: number }
   | { type: 'hero_ap_change'; delta: number }
   | { type: 'force_surge'; surge: DemonSurgeType }
@@ -67,19 +72,13 @@ export interface ChapterDefinition {
   availableWards?: WardType[];      // wards the player can craft this chapter
   fireCanKill?: boolean;            // can fire wards destroy demons? (default false)
   maxComboSize?: 2 | 3;             // 2 = dual combos only, 3 = triple combos unlocked
+  demonsPerWave?: number;           // réglé avec `npm run balance` ; +1 la dernière nuit
+  demonStrength?: number;           // force ajoutée ou retirée à chaque démon du chapitre
+  finalBoss?: boolean;              // un démon de l'esprit mène la dernière vague
   introDialogue: DialogueNode[];
   dayEvents: DayEvent[];
   victoryDialogue: DialogueNode[];
   defeatDialogue: DialogueNode[];
-}
-
-// --- Campaign Modifiers (applied to GameState) ---
-
-export interface CampaignModifiers {
-  extraDemonsPerWave: number;
-  demonStrengthBonus: number;
-  forcedSurge?: DemonSurgeType;
-  apModifier: number;
 }
 
 // --- Save State ---
@@ -94,5 +93,5 @@ export interface CampaignSaveState {
   choiceHistory: Record<string, string>;
   heroLevels: Record<HeroId, number>;
   heroMaxHp: Record<HeroId, number>;
-  wardPowerBonus: number;
+  wardPowerBonus?: number; // sauvegardes v3 et avant ; déduit du niveau depuis la v4
 }

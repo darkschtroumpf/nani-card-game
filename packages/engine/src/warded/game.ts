@@ -16,7 +16,11 @@ import {
   QUICK_MODE_STARTING_WARDS, HEROES, SWARM_THRESHOLD,
   HORDE_FORMATION_NIGHTS, SONGS, CONSUMABLE_RECIPES,
   TERRAIN_DEMON_AFFINITY, WARD_TYPES,
+  STONE_DEFENSE, BULWARK_DEFENSE, COMBO_PASSIVE_DEFENSE, EXPECTED_WARD_VALUE,
+  DAWN_POP_RECOVERY, QUICK_MODE_CHAPTER, QUICK_MODE_NIGHTS, MAX_WARD_POWER, MAX_DEMONS_PER_WAVE,
+  MIND_DEMON_CHAPTER, FINAL_BOSS_BONUS,
 } from './constants';
+import { DEMON_LABELS, RESOURCE_LABELS, SURGE_LABELS, runeOf } from './labels';
 
 // ============================================================
 // Helpers
@@ -92,26 +96,26 @@ function getMeshTier(strength: number): MeshTier {
   return 'normal';
 }
 
+/** Trio actif : trois runes dans l'ordre exact, si le chapitre l'autorise. */
+export function getTripleCombo(loc: Location, state: GameState): TripleWardCombo | null {
+  if (state.maxComboSize < 3) return null;
+  const ordered = loc.wards.map(ws => ws.ward).filter(Boolean);
+  if (ordered.length !== 3) return null;
+  const mesh = analyzeMesh(loc);
+  return TRIPLE_WARD_COMBOS.find(tc =>
+    tc.unlockedAtChapter <= state.chapter
+    && mesh.meshStrength >= tc.minTotalMesh
+    && tc.wards.every((w, i) => ordered[i] === w)) ?? null;
+}
+
 /** Find the best directional combo at a location, respecting chapter unlock and bond strength. */
 function getDirectionalCombo(loc: Location, state: GameState): WardCombo | TripleWardCombo | null {
   const mesh = analyzeMesh(loc);
   const orderedWards = loc.wards.filter(ws => ws.ward).map(ws => ws.ward!);
   if (orderedWards.length < 2) return null;
 
-  // Check triple combos first (if unlocked)
-  if (state.maxComboSize >= 3 && orderedWards.length >= 3) {
-    for (const tc of TRIPLE_WARD_COMBOS) {
-      if (tc.unlockedAtChapter > state.chapter) continue;
-      if (mesh.meshStrength < tc.minTotalMesh) continue;
-      // Check exact ordered match
-      if (orderedWards.length === 3 &&
-          orderedWards[0] === tc.wards[0] &&
-          orderedWards[1] === tc.wards[1] &&
-          orderedWards[2] === tc.wards[2]) {
-        return tc;
-      }
-    }
-  }
+  const triple = getTripleCombo(loc, state);
+  if (triple) return triple;
 
   // Check dual combos — scan adjacent pairs, return the best (highest bond)
   let bestCombo: WardCombo | null = null;
@@ -150,16 +154,6 @@ export function getAllDirectionalCombos(loc: Location, state: GameState): WardCo
   }
 
   return combos;
-}
-
-// Legacy wrapper — returns first/best combo (used by most activation code)
-function getWardCombo(loc: Location, state?: GameState): WardCombo | TripleWardCombo | null {
-  if (!state) {
-    // Fallback for calls without state — use permissive defaults
-    const fakeState = { chapter: 12, maxComboSize: 3 } as GameState;
-    return getDirectionalCombo(loc, fakeState);
-  }
-  return getDirectionalCombo(loc, state);
 }
 
 function wardedLocationCount(state: GameState): number {
@@ -205,7 +199,7 @@ export function createGame(heroId: HeroId, mode: 'quick' | 'campaign', difficult
     ap: heroTemplate.ap,
     level: 1,
     wardPowerBonus: 0,
-    arlenCharge: heroId === 'arlen' ? 1 : (heroId === 'arlen_young' ? undefined : undefined),
+    arlenCharge: heroId === 'arlen' ? 1 : undefined,
     jardir_warriors: heroId === 'jardir' ? [] : undefined,
     rojer_songs: heroId === 'rojer' ? [null, null, null] : undefined,
     leesha_consumables: heroId === 'leesha' ? [] : undefined,
@@ -233,14 +227,16 @@ export function createGame(heroId: HeroId, mode: 'quick' | 'campaign', difficult
     presenceMoveUsed: false,
     wardReserves: [],
     mode,
-    chapter: 1,
+    chapter: mode === 'quick' ? QUICK_MODE_CHAPTER : 1,
     // Ward chain progression
     availableWards: mode === 'quick' ? [...WARD_TYPES] : ['stone', 'wind'],
     maxComboSize: mode === 'quick' ? 3 : 2,
     fireCanKill: mode === 'quick',
-    talentEffects: { extraActivations: 0, resourceBonus: 0, healDawn: 0 },
+    talentEffects: { apBonus: 0, presenceDefense: 0, resourceBonus: 0, healDawn: 0, wardPower: 0 },
+    campaignModifiers: { extraDemonsPerWave: 0, demonStrengthBonus: 0, apModifier: 0 },
+    stats: { demonsKilled: 0, activationsUsed: 0, wardsCrafted: 0 },
     wardUsageStats: { fire: 0, stone: 0, wind: 0, light: 0, bone: 0, frost: 0, impact: 0, mind: 0, unsight: 0 },
-    maxNights: difficulty === 'endless' ? 999 : 3,
+    maxNights: mode === 'quick' ? QUICK_MODE_NIGHTS[difficulty] : 3,
     minStandingLocations: mode === 'quick' ? (difficulty === 'endless' ? 1 : 3) : 1,
     gameOver: false,
     victory: false,
@@ -270,6 +266,29 @@ function distributeStartingResources(state: GameState) {
 // ============================================================
 
 export function processDawn(state: GameState): void {
+  produceResources(state);
+  wearWardsAtDawn(state);
+
+  // Hero dawn heal (base 2 + talent bonus)
+  const dawnHeal = 2 + state.talentEffects.healDawn;
+  state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + dawnHeal);
+
+  resetHeroForDay(state);
+  addLog(state, 'Aube : ressources produites, runes temporaires effacées.');
+}
+
+/** Premier matin d'une partie : récolte initiale, sans user les runes déjà posées. */
+export function processFirstDawn(state: GameState): void {
+  produceResources(state);
+  resetHeroForDay(state);
+}
+
+function resetHeroForDay(state: GameState): void {
+  state.hero.ap = HEROES.find(h => h.id === state.hero.id)!.ap + state.talentEffects.apBonus;
+  state.surgeOfWillUsed = 0;
+}
+
+function produceResources(state: GameState): void {
   // Each location produces 1 of its primary resource
   for (const loc of state.locations) {
     if (loc.fallen) continue;
@@ -287,6 +306,9 @@ export function processDawn(state: GameState): void {
       loc.stockpile.food = Math.min(6, loc.stockpile.food + 1);
     }
 
+    // Les blessés légers se relèvent
+    healPop(loc, DAWN_POP_RECOVERY);
+
     // Bone ward dawn heal
     for (const ws of loc.wards) {
       if (ws.ward === 'bone' && !ws.isTemporary) {
@@ -295,6 +317,9 @@ export function processDawn(state: GameState): void {
     }
   }
 
+}
+
+function wearWardsAtDawn(state: GameState): void {
   // Ward durability degradation — fragile mesh = extra wear
   for (const loc of state.locations) {
     if (loc.fallen) continue;
@@ -307,7 +332,7 @@ export function processDawn(state: GameState): void {
       if (mesh.tier === 'reinforced' || mesh.tier === 'fortified') wear = 0;
       ws.durability = Math.max(0, ws.durability - wear);
       if (ws.durability <= 0) {
-        addLog(state, `Ward de ${ws.ward} à ${loc.name} est brisé!`, true);
+        addLog(state, `${loc.name} : ${runeOf(ws.ward)} brisée.`, true);
         ws.ward = null;
         ws.xp = 0;
         ws.enhanced = false;
@@ -324,17 +349,6 @@ export function processDawn(state: GameState): void {
     }
   }
 
-  // Hero dawn heal (base 2 + talent bonus)
-  const dawnHeal = 2 + (state.talentEffects?.healDawn ?? 0);
-  if (state.hero.hp < state.hero.maxHp) {
-    state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + dawnHeal);
-  }
-
-  // Reset AP and surge of will
-  state.hero.ap = HEROES.find(h => h.id === state.hero.id)!.ap;
-  delete (state as any)._surgeOfWillUsed;
-
-  addLog(state, 'Aube — ressources produites, wards temporaires retirés.');
 }
 
 // --- Day Actions ---
@@ -364,8 +378,9 @@ export function craftWard(state: GameState, wardType: WardType, fromLocationId: 
   loc.stockpile.food -= cost.food;
   state.wardReserves.push(wardType);
   state.hero.ap--;
+  state.stats.wardsCrafted++;
 
-  addLog(state, `Ward de ${wardType} crafté depuis ${loc.name}. (${state.wardReserves.length} en réserve)`);
+  addLog(state, `${loc.name} : ${runeOf(wardType)} forgée (${state.wardReserves.length} en réserve).`);
   return true;
 }
 
@@ -385,10 +400,10 @@ export function fortifyLocation(state: GameState, wardType: WardType, targetLoca
   state.hero.ap--;
 
   const mesh = analyzeMesh(loc);
-  const combo = getWardCombo(loc, state);
-  const comboText = combo ? ` → ${combo.name}!` : '';
+  const combo = getDirectionalCombo(loc, state);
+  const comboText = combo ? `, combo ${combo.name}` : '';
   const meshLabel = MESH_TIERS.find(t => t.tier === mesh.tier)?.label ?? '';
-  addLog(state, `Ward de ${wardType} placé à ${loc.name}${comboText} (Maillage: ${mesh.meshStrength} — ${meshLabel}).`, !!combo);
+  addLog(state, `${loc.name} : ${runeOf(wardType)} posée${comboText} (maillage ${meshLabel.toLowerCase()}).`, !!combo);
   return true;
 }
 
@@ -401,7 +416,7 @@ export function gather(state: GameState, locationId: LocationId): boolean {
   loc.stockpile[loc.primaryResource] = Math.min(6, loc.stockpile[loc.primaryResource] + gatherAmount);
   state.hero.ap--;
 
-  addLog(state, `Récolte à ${loc.name}: +${gatherAmount} ${loc.primaryResource}.`);
+  addLog(state, `${loc.name} : récolte, +${gatherAmount} ${RESOURCE_LABELS[loc.primaryResource]}.`);
   return true;
 }
 
@@ -419,7 +434,7 @@ export function startNight(state: GameState): void {
     state.hero.arlenCharge = 1;
   }
   if (state.hero.id === 'rojer') {
-    delete (state as any)._symphonyActive;
+    state.symphonyActive = false;
   }
 
   // Draw surge (campaign can force a specific surge)
@@ -427,15 +442,17 @@ export function startNight(state: GameState): void {
     state.currentSurge = state.campaignModifiers.forcedSurge;
     state.campaignModifiers.forcedSurge = undefined;
   } else {
-    const surgePool = state.mode === 'quick' ? QUICK_MODE_SURGES : CAMPAIGN_SURGES;
+    const firstNight = state.mode === 'campaign' && state.chapter === 1 && state.turnNumber === 1;
+    const surgePool: DemonSurgeType[] = firstNight ? ['night_of_courage'] : state.mode === 'quick' ? QUICK_MODE_SURGES : CAMPAIGN_SURGES;
     state.currentSurge = surgePool[Math.floor(Math.random() * surgePool.length)];
   }
 
-  addLog(state, `Nuit ${state.nightNumber} commence!`, true);
+  addLog(state, `Nuit ${state.turnNumber} : les ténèbres s'éveillent.`, true);
   if (state.currentSurge !== 'night_of_courage') {
-    addLog(state, `Demon Surge: ${state.currentSurge}!`, true);
+    const surge = SURGE_LABELS[state.currentSurge];
+    addLog(state, `${surge.name} : ${surge.effect}`, true);
   } else {
-    addLog(state, 'Nuit tranquille — pas de surge.');
+    addLog(state, 'Nuit calme.');
   }
 }
 
@@ -447,16 +464,18 @@ export function movePresence(state: GameState, newLocationId: LocationId): boole
   state.presenceLocation = newLocationId;
   state.presenceMoveUsed = true;
 
-  addLog(state, `Présence déplacée à ${loc.name}.`);
+  addLog(state, `${state.hero.name} rejoint ${loc.name}.`);
   return true;
 }
 
 export function startWave(state: GameState): void {
   state.waveNumber++;
-  state.activationsRemaining = wardedLocationCount(state) + (state.talentEffects?.extraActivations ?? 0);
+  state.activationsRemaining = wardedLocationCount(state);
   state.activationsUsedAt = [];
   state.heroWaveAbilityUsed = false;
-  delete (state as any)._nightRepairUsed;
+  state.nightRepairUsed = false;
+  state.horaInkGained = false;
+  state.mindProtection = 0;
   state.hero.ap = 2; // Night AP for hero abilities
 
   // Clear demons from living locations (previous wave's demons are resolved)
@@ -470,11 +489,18 @@ export function startWave(state: GameState): void {
   // Spawn demons
   spawnDemons(state);
 
-  addLog(state, `Vague ${state.waveNumber} — ${getTotalDemonCount(state)} démons apparaissent!`, true);
+  addLog(state, `Vague ${state.waveNumber} : ${getTotalDemonCount(state)} démons surgissent.`, true);
+}
+
+/** Démons par vague : fixé par le chapitre en campagne, par le numéro de nuit sinon. */
+function demonsPerWave(state: GameState): number {
+  if (state.chapterDemons) return state.chapterDemons + (state.turnNumber >= state.maxNights ? 1 : 0);
+  const night = state.nightNumber;
+  return DEMONS_PER_WAVE[night] ?? Math.min(MAX_DEMONS_PER_WAVE, DEMONS_PER_WAVE[12] + Math.floor((night - 12) / 2));
 }
 
 function spawnDemons(state: GameState): void {
-  const baseCount = DEMONS_PER_WAVE[state.nightNumber] ?? Math.min(12, 6 + Math.floor((state.nightNumber - 12) / 2));
+  const baseCount = demonsPerWave(state);
   let count = baseCount;
 
   // Surge modifiers
@@ -494,10 +520,14 @@ function spawnDemons(state: GameState): void {
   // Terrain-based demon spawning — each location attracts demons matching its terrain
   const living = state.locations.filter(l => !l.fallen && l.maxPopulation > 0);
   if (living.length === 0) return; // no valid locations
-  // Use nightNumber for demon availability (not chapter, which is always 1)
-  const availableChapter = state.nightNumber;
+  // Les espèces se dévoilent avec la nuit et, en campagne, avec le chapitre
+  const availableChapter = state.mode === 'campaign' ? Math.max(state.nightNumber, state.chapter) : state.nightNumber;
   // Ensure minimum demons per wave (at least 1 per living location)
   count = Math.max(count, living.length);
+
+  let mindSpawned = false;
+  const mindChance = state.finalBoss && state.turnNumber >= state.maxNights && state.waveNumber === 3 ? 1
+    : availableChapter >= MIND_DEMON_CHAPTER ? 0.2 : 0;
 
   for (let i = 0; i < count; i++) {
     // Pick target location (spread evenly with slight randomness)
@@ -510,21 +540,28 @@ function spawnDemons(state: GameState): void {
     const pool = useAdaptive ? [adaptiveType!] : (Math.random() < 0.7 ? affinity.primary : affinity.secondary);
     // Filter by what's available at this chapter/night
     const available = pool.filter(dt => DEMON_TYPES.find(d => d.type === dt && d.introducedChapter <= availableChapter));
-    const demonType = available.length > 0
+    let demonType: DemonType = available.length > 0
       ? available[Math.floor(Math.random() * available.length)]
       : 'flame'; // fallback to flame (most common)
+    // Un seul démon de l'esprit par vague, toujours attiré par le héros
+    if (demonType === 'mind' && mindSpawned) demonType = 'flame';
+    if (i === 0 && !mindSpawned && Math.random() < mindChance) demonType = 'mind';
+    if (demonType === 'mind') mindSpawned = true;
     const demonDef = DEMON_TYPES.find(d => d.type === demonType)!;
 
     let strength = demonDef.baseStrength;
     if (state.currentSurge === 'blood_moon') strength += 1;
     if (state.campaignModifiers?.demonStrengthBonus) strength += state.campaignModifiers.demonStrengthBonus;
+    strength += state.chapterStrength ?? 0;
+    if (demonType === 'mind' && mindChance === 1) strength += FINAL_BOSS_BONUS;
+    strength = Math.max(1, strength);
 
     // Mind demons always target hero presence
     const finalTarget = demonType === 'mind' ? state.presenceLocation : targetId;
 
     // Wind demons: spawn 2 but spread across locations
     if (demonType === 'wind') {
-      const windStr = 1 + (state.currentSurge === 'blood_moon' ? 1 : 0) + (state.campaignModifiers?.demonStrengthBonus ?? 0);
+      const windStr = Math.max(1, 1 + (state.currentSurge === 'blood_moon' ? 1 : 0) + (state.campaignModifiers?.demonStrengthBonus ?? 0) + (state.chapterStrength ?? 0));
       const windLocs = shuffle(living.map(l => l.id));
       for (let w = 0; w < 2; w++) {
         const wTarget = windLocs[w % windLocs.length];
@@ -570,7 +607,7 @@ function spawnDemons(state: GameState): void {
         const demonB = state.demonsAtLocations[b.locId][b.idx];
         state.demonsAtLocations[a.locId][a.idx] = demonB;
         state.demonsAtLocations[b.locId][b.idx] = demonA;
-        addLog(state, `Brume: ${demonA.demon.type} et ${demonB.demon.type} échangent de cible!`);
+        addLog(state, `Linceul de brume : ${DEMON_LABELS[demonA.demon.type]} et ${DEMON_LABELS[demonB.demon.type]} échangent leurs cibles.`);
       }
     }
   }
@@ -578,7 +615,7 @@ function spawnDemons(state: GameState): void {
   // Demon Frenzy: demons from fallen locations attack adjacent
   if (state.currentSurge === 'demon_frenzy') {
     for (const loc of state.locations) {
-      if (loc.fallen) {
+      if (loc.fallen && loc.maxPopulation > 0) { // un lieu masqué par le chapitre n'est pas un lieu tombé
         const adjIds = getAdjacentIds(loc.id);
         const aliveAdj = adjIds.filter(a => {
           const al = getLocation(state, a);
@@ -593,7 +630,7 @@ function spawnDemons(state: GameState): void {
               currentStrength: 3, swarmed: false, revealed: false,
             });
           }
-          addLog(state, `Frénésie: les démons de ${loc.name} envoient des renforts vers ${getLocation(state, targetId).name}!`);
+          addLog(state, `Frénésie : ${loc.name} envoie des renforts vers ${getLocation(state, targetId).name}.`);
         }
       }
     }
@@ -607,7 +644,7 @@ function spawnDemons(state: GameState): void {
         d.currentStrength += 1;
         d.swarmed = true;
       }
-      addLog(state, `Swarm à ${getLocation(state, locId).name}! (${demons.length} démons, +1 str chacun)`, true);
+      addLog(state, `${getLocation(state, locId).name} : nuée de ${demons.length} démons, +1 force chacun.`, true);
     }
   }
 
@@ -632,20 +669,15 @@ function spawnDemons(state: GameState): void {
 function getWardDefense(loc: Location, state?: GameState): number {
   let def = 0;
   for (const ws of loc.wards) {
-    if (ws.ward === 'stone') def += 1;
+    if (ws.ward === 'stone') def += STONE_DEFENSE;
   }
-  // Mesh tier bonus
   const mesh = analyzeMesh(loc);
   if (mesh.tier === 'reinforced') def += 1;
   if (mesh.tier === 'fortified') def += 2;
-  // Directional combo bonuses
   if (state) {
-    const combos = getAllDirectionalCombos(loc, state);
-    const names = new Set(combos.map(c => c.name));
-    if (names.has('Forteresse')) def += 4;
-    if (names.has('Rempart')) def += 3;
-    if (names.has('Sentinelle')) def += 2;
-    if (names.has('Révélation')) def += 2;
+    for (const combo of getAllDirectionalCombos(loc, state)) def += COMBO_PASSIVE_DEFENSE[combo.name] ?? 0;
+    const triple = getTripleCombo(loc, state);
+    if (triple) def += COMBO_PASSIVE_DEFENSE[triple.name] ?? 0;
   }
   return def;
 }
@@ -655,15 +687,101 @@ function getTotalDemonCount(state: GameState): number {
 }
 
 // ============================================================
+// Demon helpers — tout déplacement et tout dégât passe par ici
+// ============================================================
+
+function strongestOf(demons: DemonAtLocation[]): DemonAtLocation {
+  return demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
+}
+
+function isMovable(d: DemonAtLocation): boolean {
+  return !d.demon.isLocked && !d.demon.isBoss && !d.repelled;
+}
+
+/** Lieu voisin encore debout qui compte le moins de démons, ou null s'il n'y en a aucun. */
+function leastCrowdedNeighbour(state: GameState, locId: LocationId): LocationId | null {
+  const adj = getAliveAdjacentIds(locId, state);
+  if (adj.length === 0) return null;
+  return adj.reduce((best, a) =>
+    state.demonsAtLocations[a].length < state.demonsAtLocations[best].length ? a : best, adj[0]);
+}
+
+/** Déplace un démon vers un lieu voisin. Renvoie le nom d'arrivée, ou null si c'est impossible. */
+function pushDemonAway(state: GameState, locId: LocationId, d: DemonAtLocation): string | null {
+  const target = leastCrowdedNeighbour(state, locId);
+  const idx = state.demonsAtLocations[locId].indexOf(d);
+  if (!target || idx < 0) return null;
+  state.demonsAtLocations[locId].splice(idx, 1);
+  state.demonsAtLocations[target].push(d);
+  d.repelled = true; // deux runes de Vent voisines ne se renvoient pas le même démon
+  return getLocation(state, target).name;
+}
+
+/** Repousse jusqu'à `max` démons déplaçables. Renvoie le nombre réellement déplacé. */
+function redirectDemons(state: GameState, locId: LocationId, max: number, source: string, events: string[], allowWind = true): number {
+  const candidates = state.demonsAtLocations[locId]
+    .filter(d => isMovable(d) && (allowWind || d.demon.type !== 'wind'))
+    .slice(0, max);
+  let moved = 0;
+  for (const d of candidates) {
+    const dest = pushDemonAway(state, locId, d);
+    if (!dest) break;
+    moved++;
+    events.push(`${source} : ${DEMON_LABELS[d.demon.type]} repoussé vers ${dest}.`);
+  }
+  return moved;
+}
+
+/**
+ * Dégâts infligés par une rune. Avant la découverte des runes de combat
+ * (`fireCanKill`), une rune affaiblit un démon mais ne peut pas le tuer.
+ * Renvoie true si le démon est détruit.
+ */
+function wardHit(state: GameState, locId: LocationId, d: DemonAtLocation, dmg: number, events: string[], verb = 'détruit'): boolean {
+  d.currentStrength -= dmg;
+  if (!state.fireCanKill) d.currentStrength = Math.max(1, d.currentStrength);
+  if (d.currentStrength > 0) return false;
+  const list = state.demonsAtLocations[locId];
+  const idx = list.indexOf(d);
+  if (idx >= 0) list.splice(idx, 1);
+  events.push(`${getLocation(state, locId).name} : ${DEMON_LABELS[d.demon.type]} ${verb} !`);
+  onDemonKilled(state, locId);
+  return true;
+}
+
+function wardHitAll(state: GameState, locId: LocationId, dmg: number, events: string[], verb = 'détruit'): number {
+  let kills = 0;
+  for (const d of [...state.demonsAtLocations[locId]]) if (wardHit(state, locId, d, dmg, events, verb)) kills++;
+  return kills;
+}
+
+function wardHitStrongest(state: GameState, locId: LocationId, dmg: number, source: string, events: string[]): DemonAtLocation | null {
+  const demons = state.demonsAtLocations[locId];
+  if (demons.length === 0) return null;
+  const target = strongestOf(demons);
+  events.push(`${source} : -${dmg} force pour un ${DEMON_LABELS[target.demon.type]}.`);
+  return wardHit(state, locId, target, dmg, events) ? null : target;
+}
+
+function weaken(d: DemonAtLocation, amount: number) {
+  d.currentStrength = Math.max(Math.min(1, d.currentStrength), d.currentStrength - amount);
+}
+
+function healPop(loc: Location, amount: number): number {
+  const healed = Math.max(0, Math.min(amount, loc.maxPopulation - loc.population));
+  loc.population += healed;
+  return healed;
+}
+
+// ============================================================
 // Ward Passives (resolve automatically each wave after spawn)
 // ============================================================
 
 export function resolveWardPassives(state: GameState): string[] {
   const events: string[] = [];
 
-  // Skip if Warding Blight surge
   if (state.currentSurge === 'warding_blight') {
-    events.push('Warding Blight! Les passives de wards sont désactivées cette nuit.');
+    events.push('Runes voilées : les effets passifs des runes sont coupés cette nuit.');
     return events;
   }
 
@@ -675,26 +793,17 @@ export function resolveWardPassives(state: GameState): string[] {
     const presenceBonus = isPresence ? 1 : 0;
 
     const mesh = analyzeMesh(loc);
-    const combos = getAllDirectionalCombos(loc, state);
-    const comboNames = new Set(combos.map(c => c.name));
+    const comboNames = new Set(getAllDirectionalCombos(loc, state).map(c => c.name));
+    const triple = getTripleCombo(loc, state)?.name;
+    const meshBonus = mesh.tier === 'fortified' || mesh.tier === 'reinforced' ? 1 : 0;
 
-    // Mesh tier bonus for passive numeric effects
-    const meshBonus = mesh.tier === 'fortified' ? 1 : mesh.tier === 'reinforced' ? 1 : 0;
-
-    // Helper: apply fire damage to a demon, respecting fireCanKill
-    const applyFireDamage = (d: DemonAtLocation, dmg: number, locId: LocationId, locName: string): boolean => {
-      const multiplier = d.demon.type === 'wood' ? 2 : 1;
-      d.currentStrength -= dmg * multiplier;
-      if (!state.fireCanKill && d.currentStrength < 1) d.currentStrength = 1;
-      if (d.currentStrength <= 0) {
-        const demonList = state.demonsAtLocations[locId];
-        const idx = demonList.indexOf(d);
-        if (idx >= 0) demonList.splice(idx, 1);
-        events.push(`🜂 ${locName}: ${d.demon.type} détruit par Fire!`);
-        onDemonKilled(state, locId);
-        return true;
+    const applyFireDamage = (d: DemonAtLocation, dmg: number, locId: LocationId): void => {
+      const killed = wardHit(state, locId, d, dmg * (d.demon.type === 'wood' ? 2 : 1), events, 'détruit par le Feu');
+      if (!killed) return;
+      if (comboNames.has('Phare')) {
+        loc.stockpile[loc.primaryResource] = Math.min(6, loc.stockpile[loc.primaryResource] + 1);
       }
-      return false;
+      if (comboNames.has('Bûcher') && healPop(loc, 1) > 0) events.push(`${loc.name} : le Bûcher soigne 1 habitant.`);
     };
 
     for (const ws of loc.wards) {
@@ -702,155 +811,110 @@ export function resolveWardPassives(state: GameState): string[] {
 
       switch (ws.ward) {
         case 'fire': {
+          if (demons.length === 0) break;
           if (!state.fireCanKill) {
-            // Pre-Anoch Sun: deterrent only — reduce 1 demon strength
-            if (demons.length > 0) {
-              const target = demons[0];
-              target.currentStrength = Math.max(1, target.currentStrength - 1);
-              events.push(`🔥 ${loc.name}: chaleur dissuasive — ${target.demon.type} affaibli.`);
-            }
+            const target = strongestOf(demons);
+            weaken(target, 1);
+            events.push(`${loc.name} : la chaleur affaiblit un ${DEMON_LABELS[target.demon.type]}.`);
           } else {
-            // Post-Anoch Sun: actual fire damage
-            let fireDmg = 1 + meshBonus;
+            let fireDmg = 1 + meshBonus + presenceBonus;
             if (comboNames.has('Magma')) fireDmg += 1;
             if (comboNames.has('Forge')) fireDmg += 1;
             if (comboNames.has('Soufflet')) fireDmg += 2;
-            fireDmg += presenceBonus;
-            if (demons.length > 0) {
-              for (let i = demons.length - 1; i >= 0; i--) {
-                applyFireDamage(demons[i], fireDmg, loc.id, loc.name);
-              }
-              if (demons.length > 0) {
-                events.push(`🜂 ${loc.name}: Feu inflige ${fireDmg} à ${demons.length} démon(s).`);
-              }
-            }
+            if (comboNames.has('Volcan')) fireDmg += 2;
+            events.push(`${loc.name} : le Feu brûle ${demons.length} démon(s), -${fireDmg} force chacun.`);
+            for (const d of [...demons]) applyFireDamage(d, fireDmg, loc.id);
           }
           break;
         }
 
         case 'stone': {
-          const stoneDef = 2 + meshBonus;
-          events.push(`⬡ ${loc.name}: Stone passive — +${stoneDef} défense.`);
+          events.push(`${loc.name} : rune de Pierre, +${STONE_DEFENSE} défense.`);
           break;
         }
 
         case 'wind': {
-          if (comboNames.has('Soufflet')) break; // Soufflet disables wind redirect
-          const redirectCount = 1 + (comboNames.has('Déviation') ? 1 : 0);
-          if (demons.length > 0) {
-            let redirected = 0;
-            for (let r = 0; r < redirectCount && demons.length > 0; r++) {
-              const redirectable = demons.findIndex(d => !d.demon.isLocked && !d.demon.isBoss && d.demon.type !== 'wind');
-              if (redirectable < 0) break;
-              const adj = getAliveAdjacentIds(loc.id, state);
-              if (adj.length === 0) break;
-              let bestAdj = adj[0];
-              let bestCount = 99;
-              for (const a of adj) {
-                const c = (state.demonsAtLocations[a] ?? []).length;
-                if (c < bestCount) { bestCount = c; bestAdj = a; }
-              }
-              const [demon] = demons.splice(redirectable, 1);
-              state.demonsAtLocations[bestAdj].push(demon);
-              events.push(`🜁 ${loc.name}: ${demon.demon.type} redirigé vers ${getLocation(state, bestAdj).name}.`);
-              redirected++;
-            }
+          if (comboNames.has('Soufflet')) break; // le Soufflet nourrit le feu au lieu de repousser
+          const count = 1 + (comboNames.has('Déviation') ? 1 : 0) + (triple === 'Grand Sanctuaire' ? 1 : 0);
+          const moved = redirectDemons(state, loc.id, count, loc.name, events, false);
+          if (moved > 0 && comboNames.has('Renouveau') && healPop(loc, 1) > 0) {
+            events.push(`${loc.name} : le Renouveau soigne 1 habitant.`);
           }
           break;
         }
 
         case 'light': {
-          // Reveal all demon types at this location
-          for (const d of demons) {
-            if (!d.revealed) {
-              d.revealed = true;
-            }
-          }
-          events.push(`✦ ${loc.name}: Lumière révèle ${demons.length} démon(s).`);
+          for (const d of demons) d.revealed = true;
+          if (demons.length > 0) events.push(`${loc.name} : la Lumière révèle ${demons.length} démon(s).`);
           break;
         }
 
         case 'bone': {
-          if (comboNames.has('Sanctuaire')) {
-            loc.population = Math.min(loc.maxPopulation, loc.population + 1);
-            events.push(`☽ ${loc.name}: Sanctuaire soigne 1 Pop (${loc.population}/${loc.maxPopulation}).`);
+          if (comboNames.has('Sanctuaire') && healPop(loc, 1) > 0) {
+            events.push(`${loc.name} : le Sanctuaire soigne 1 habitant (${loc.population}/${loc.maxPopulation}).`);
           }
           if (comboNames.has('Consécration') && isPresence) {
             state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 1);
-            events.push(`☽ ${loc.name}: Consécration soigne 1 HP héros.`);
+            events.push(`${loc.name} : la Consécration soigne 1 PV au héros.`);
           }
           break;
         }
 
         case 'frost': {
-          // Reduce 1 demon strength by 1
-          if (demons.length > 0) {
-            const target = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-            target.currentStrength = Math.max(1, target.currentStrength - 1);
-            events.push(`❄ ${loc.name}: Givre affaiblit ${target.demon.type} (-1 force).`);
-          }
+          if (demons.length === 0) break;
+          const target = strongestOf(demons);
+          weaken(target, 1);
+          events.push(`${loc.name} : le Givre affaiblit un ${DEMON_LABELS[target.demon.type]}.`);
           break;
         }
 
         case 'impact': {
-          // Knockback 1 non-locked demon to adjacent
-          if (demons.length > 0) {
-            const kickable = demons.findIndex(d => !d.demon.isLocked && !d.demon.isBoss);
-            if (kickable >= 0) {
-              const adj = getAliveAdjacentIds(loc.id, state);
-              if (adj.length > 0) {
-                const target = adj[Math.floor(Math.random() * adj.length)];
-                const [demon] = demons.splice(kickable, 1);
-                state.demonsAtLocations[target].push(demon);
-                events.push(`💥 ${loc.name}: Impact repousse ${demon.demon.type} vers ${getLocation(state, target).name}.`);
-              }
-            }
-          }
+          redirectDemons(state, loc.id, 1, `${loc.name}, Impact`, events);
           break;
         }
 
         case 'mind': {
-          // Block 1 mind demon direct damage (tracked in state)
-          if (isPresence) {
-            (state as any)._mindProtection = ((state as any)._mindProtection ?? 0) + 1;
-          }
+          if (isPresence) state.mindProtection = (state.mindProtection ?? 0) + 1;
           break;
         }
 
         case 'unsight': {
-          // 25% chance demons skip this location (redirect to random alive adjacent)
-          if (Math.random() < 0.25 && demons.length > 0) {
-            const adj = getAliveAdjacentIds(loc.id, state);
-            if (adj.length > 0) {
-              const target = adj[Math.floor(Math.random() * adj.length)];
-              const [demon] = demons.splice(0, 1);
-              state.demonsAtLocations[target].push(demon);
-              events.push(`👁 ${loc.name}: Dissimulation — ${demon.demon.type} perd la trace.`);
-            }
-          }
+          if (Math.random() < 0.25) redirectDemons(state, loc.id, 1, `${loc.name}, Voile`, events);
           break;
         }
       }
     }
 
-    // Sentinelle/Révélation combo: reveal demon types (passive)
-    if (comboNames.has('Sentinelle') || comboNames.has('Révélation')) {
-      for (const d of demons) d.revealed = true;
-      events.push(`✦ ${loc.name}: combo révèle ${demons.length} démon(s).`);
-    }
-
-    // Inferno combo: Fire passive affects adjacent too
-    if (comboNames.has('Inferno')) {
-      for (const adjId of getAdjacentIds(loc.id)) {
-        const adjDemons = state.demonsAtLocations[adjId];
-        if (!adjDemons || adjDemons.length === 0) continue;
-        for (let i = adjDemons.length - 1; i >= 0; i--) {
-          applyFireDamage(adjDemons[i], 1 + meshBonus, adjId, getLocation(state, adjId).name);
-        }
+    // --- Passifs de combos ---
+    if (demons.length > 0) {
+      if (['Sentinelle', 'Révélation', 'Aurore', 'Tempête'].some(n => comboNames.has(n)) || triple === 'Lumière Divine' || triple === 'Nexus') {
+        for (const d of demons) d.revealed = true;
+      }
+      if (comboNames.has('Brume') || comboNames.has('Permafrost')) {
+        for (const d of demons) weaken(d, 1);
+        events.push(`${loc.name} : le froid affaiblit tous les démons (-1 force).`);
+      }
+      if (comboNames.has('Aurore')) weaken(strongestOf(demons), 1);
+      if (comboNames.has('Séisme')) redirectDemons(state, loc.id, 1, `${loc.name}, Séisme`, events);
+      if (triple === 'Cataclysme' || triple === 'Lumière Divine' || triple === 'Bastion Éternel') wardHitAll(state, loc.id, 2, events);
+      if (triple === 'Nexus') {
+        wardHitAll(state, loc.id, 1, events);
+        for (const adjId of getAliveAdjacentIds(loc.id, state)) wardHitAll(state, adjId, 1, events);
       }
     }
-
-    // Phare combo: demons killed by Fire give +1 resource (tracked via onDemonKilled)
+    if (comboNames.has('Sérénité') && isPresence) state.mindProtection = (state.mindProtection ?? 0) + 1;
+    if (comboNames.has('Résonance') && state.hero.hp < state.hero.maxHp) {
+      state.hero.hp++;
+      events.push(`${loc.name} : la Résonance soigne 1 PV au héros.`);
+    }
+    if (triple === 'Lumière Divine' || triple === 'Grand Sanctuaire' || triple === 'Bastion Éternel') {
+      if (healPop(loc, 1) > 0) events.push(`${loc.name} : ${triple} soigne 1 habitant.`);
+    }
+    if (comboNames.has('Inferno')) {
+      for (const adjId of getAliveAdjacentIds(loc.id, state)) {
+        for (const d of [...state.demonsAtLocations[adjId]]) applyFireDamage(d, 1, adjId);
+      }
+    }
   }
 
   return events;
@@ -877,7 +941,7 @@ export function arlenWardedFlesh(state: GameState, wardType: WardType, targetLoc
   }
 
   state.hero.ap--;
-  addLog(state, `Warded Flesh: ward temporaire de ${wardType} à ${loc.name}.`);
+  addLog(state, `Chair runée : ${runeOf(wardType)} temporaire (${loc.name}).`);
   return true;
 }
 
@@ -895,7 +959,7 @@ export function repairWard(state: GameState, locationId: LocationId, slotIndex: 
 
   ws.durability = Math.min(4, ws.durability + 2);
   state.hero.ap--;
-  addLog(state, `Ward de ${ws.ward} réparé à ${loc.name} (durabilité ${ws.durability}/4).`);
+  addLog(state, `${loc.name} : ${runeOf(ws.ward)} réparée (${ws.durability}/4).`);
   return true;
 }
 
@@ -904,40 +968,40 @@ export function emergencyRepairWard(state: GameState, locationId: LocationId, sl
   const loc = getLocation(state, locationId);
   if (!loc || loc.fallen) return 'Lieu indisponible.';
   const ws = loc.wards[slotIndex];
-  if (!ws || !ws.ward || ws.isTemporary) return 'Pas de ward ici.';
-  if (ws.durability >= 4) return 'Ward déjà intact.';
+  if (!ws || !ws.ward || ws.isTemporary) return 'Pas de rune ici.';
+  if (ws.durability >= 4) return 'Rune déjà intacte.';
 
   // Night: only at presence, 1 per wave
   if (state.phase === 'night') {
     if (locationId !== state.presenceLocation) return 'Trop loin — présence requise.';
-    if ((state as any)._nightRepairUsed) return 'Déjà réparé cette vague.';
-    if (state.hero.ap <= 0) return 'Pas assez d\'AP (coût: 1).';
+    if (state.nightRepairUsed) return 'Déjà réparé cette vague.';
+    if (state.hero.ap <= 0) return 'Pas assez de PA (coût : 1).';
   }
   // Day: only when 0 AP (costs 1 HP instead)
-  if (state.phase === 'day' && state.hero.ap > 0) return 'Utilise tes AP d\'abord.';
-  if (state.phase === 'day' && state.hero.hp <= 1) return 'Pas assez de HP (coût: 1).';
+  if (state.phase === 'day' && state.hero.ap > 0) return 'Utilise d\'abord tes PA.';
+  if (state.phase === 'day' && state.hero.hp <= 1) return 'Pas assez de PV (coût : 1).';
 
   ws.durability = 4;
   if (state.phase === 'night') {
     state.hero.ap--;
-    (state as any)._nightRepairUsed = true;
-    addLog(state, `Réparation d'urgence! ${ws.ward} réparé (-1 AP).`, true);
+    state.nightRepairUsed = true;
+    addLog(state, `Réparation d'urgence : ${runeOf(ws.ward)} (-1 PA).`, true);
   } else {
     state.hero.hp--;
-    addLog(state, `Réparation d'urgence! ${ws.ward} réparé (-1 HP).`, true);
+    addLog(state, `Réparation d'urgence : ${runeOf(ws.ward)} (-1 PV).`, true);
   }
   return null; // success
 }
 
 /** Swap a placed ward with one from reserves, costs 1 HP when no AP. */
 export function emergencySwapReserve(state: GameState, locationId: LocationId, slotIndex: number, reserveIndex: number): string | null {
-  if (state.hero.ap > 0) return 'Utilise tes AP d\'abord.';
+  if (state.hero.ap > 0) return 'Utilise d\'abord tes PA.';
   const loc = getLocation(state, locationId);
   if (!loc || loc.fallen) return 'Lieu indisponible.';
   const ws = loc.wards[slotIndex];
-  if (!ws) return 'Slot invalide.';
+  if (!ws) return 'Emplacement invalide.';
   if (reserveIndex < 0 || reserveIndex >= state.wardReserves.length) return 'Réserve invalide.';
-  if (state.hero.hp <= 1) return 'Pas assez de HP.';
+  if (state.hero.hp <= 1) return 'Pas assez de PV.';
 
   // Swap: old ward goes to reserve, reserve ward goes to slot
   const oldWard = ws.ward;
@@ -949,7 +1013,7 @@ export function emergencySwapReserve(state: GameState, locationId: LocationId, s
   state.wardReserves.splice(reserveIndex, 1);
   if (oldWard) state.wardReserves.push(oldWard);
   state.hero.hp -= 1;
-  addLog(state, `Échange d'urgence! ${newWard} placé à ${loc.name} (-1 HP).`);
+  addLog(state, `Échange d'urgence : ${runeOf(newWard)} posée, ${loc.name} (-1 PV).`);
   return null;
 }
 
@@ -966,9 +1030,10 @@ export function removeWard(state: GameState, locationId: LocationId, slotIndex: 
   if (ws.isTemporary) return false; // can't recover temp wards
 
   // Return ward to reserves
-  state.wardReserves.push(ws.ward);
+  const removed = ws.ward;
+  state.wardReserves.push(removed);
   loc.wards[slotIndex] = { ward: null, isTemporary: false, durability: 0, xp: 0, enhanced: false };
-  addLog(state, `Ward de ${ws.ward} retiré de ${loc.name} → réserves.`);
+  addLog(state, `${loc.name} : ${runeOf(removed)} remise en réserve.`);
   return true;
 }
 
@@ -984,7 +1049,7 @@ export function swapWards(state: GameState, locationId: LocationId, slotA: numbe
   loc.wards[slotB] = temp;
   const mesh = analyzeMesh(loc);
   const meshLabel = MESH_TIERS.find(t => t.tier === mesh.tier)?.label ?? '';
-  addLog(state, `Wards intervertis à ${loc.name}. (Maillage: ${mesh.meshStrength} — ${meshLabel})`);
+  addLog(state, `${loc.name} : runes interverties (maillage ${meshLabel.toLowerCase()}).`);
   return true;
 }
 
@@ -1003,7 +1068,7 @@ export function reorderWards(state: GameState, locationId: LocationId, newOrder:
   loc.wards = reordered;
   const mesh = analyzeMesh(loc);
   const meshLabel = MESH_TIERS.find(t => t.tier === mesh.tier)?.label ?? '';
-  addLog(state, `Wards réordonnés à ${loc.name}. (Maillage: ${mesh.meshStrength} — ${meshLabel})`);
+  addLog(state, `${loc.name} : runes réordonnées (maillage ${meshLabel.toLowerCase()}).`);
   return true;
 }
 
@@ -1015,23 +1080,22 @@ export function activateWard(state: GameState, locationId: LocationId, useCombo:
   if (state.activationsRemaining <= 0) return ['Plus d\'activations disponibles.'];
   const loc = getLocation(state, locationId);
   if (loc.fallen) return ['Lieu tombé.'];
-  if (!loc.wards.some(ws => ws.ward)) return ['Pas de ward ici.'];
+  if (!loc.wards.some(ws => ws.ward)) return ['Pas de rune ici.'];
 
   const events: string[] = [];
-  const demons = state.demonsAtLocations[locationId];
   const isPresence = state.presenceLocation === locationId;
   const presenceBonus = isPresence ? 1 : 0;
 
   if (useCombo) {
-    const combo = getWardCombo(loc, state);
+    const combo = getDirectionalCombo(loc, state);
     if (combo) {
-      events.push(`${combo.activeName} activé à ${loc.name}!`);
+      events.push(`${loc.name} : combo ${combo.name}, ${combo.activeName} !`);
       applyComboActive(state, locationId, combo, presenceBonus, events);
     } else {
       // No combo available — fallback to individual ward actives
       for (const ws of loc.wards) {
         if (!ws.ward) continue;
-        events.push(`${ws.ward} activé à ${loc.name}!`);
+        events.push(`${loc.name} : ${runeOf(ws.ward)} activée.`);
         applyWardActive(state, locationId, ws.ward, presenceBonus, events);
       }
     }
@@ -1039,12 +1103,13 @@ export function activateWard(state: GameState, locationId: LocationId, useCombo:
     // Activate each individual ward
     for (const ws of loc.wards) {
       if (!ws.ward) continue;
-      events.push(`${ws.ward} activé à ${loc.name}!`);
+      events.push(`${loc.name} : ${runeOf(ws.ward)} activée.`);
       applyWardActive(state, locationId, ws.ward, presenceBonus, events);
     }
   }
 
   state.activationsRemaining--;
+  state.stats.activationsUsed++;
   state.activationsUsedAt.push(locationId);
 
   // Ward XP gain + evolution check
@@ -1054,8 +1119,8 @@ export function activateWard(state: GameState, locationId: LocationId, useCombo:
       state.wardUsageStats[ws.ward] = (state.wardUsageStats[ws.ward] ?? 0) + 1;
       if (ws.xp >= 3 && !ws.enhanced) {
         ws.enhanced = true;
-        events.push(`✨ Ward de ${ws.ward} à ${loc.name} est devenu AMÉLIORÉ ! (+1 dégât, effet bonus)`);
-        addLog(state, `Ward de ${ws.ward} amélioré à ${loc.name}!`, true);
+        events.push(`${loc.name} : ${runeOf(ws.ward)} AMÉLIORÉE (effet actif +1).`);
+        addLog(state, `${loc.name} : ${runeOf(ws.ward)} améliorée.`, true);
       }
     }
   }
@@ -1065,128 +1130,67 @@ export function activateWard(state: GameState, locationId: LocationId, useCombo:
 
 function applyWardActive(state: GameState, locId: LocationId, ward: WardType, presenceBonus: number, events: string[]) {
   const demons = state.demonsAtLocations[locId];
-  const powerBonus = state.hero.wardPowerBonus ?? 0;
-  // Enhanced ward bonus
   const loc = getLocation(state, locId);
   const enhancedBonus = loc.wards.some(ws => ws.ward === ward && ws.enhanced) ? 1 : 0;
+  const bonus = presenceBonus + (state.hero.wardPowerBonus ?? 0) + enhancedBonus;
 
   switch (ward) {
     case 'fire': {
-      if (!state.fireCanKill) {
-        // Pre-Anoch Sun: deterrent — reduce strongest by 2
-        if (demons.length > 0) {
-          const strongest = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-          strongest.currentStrength = Math.max(1, strongest.currentStrength - 2);
-          events.push(`Brasier affaiblit ${strongest.demon.type} (-2 force).`);
-        }
-      } else {
-        // Post-Anoch Sun: lethal damage
-        if (demons.length > 0) {
-          const strongest = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-          const dmg = 3 + presenceBonus + powerBonus + enhancedBonus;
-          strongest.currentStrength -= dmg;
-          events.push(`Brasier inflige ${dmg} dégâts à ${strongest.demon.type}.`);
-          if (strongest.currentStrength <= 0) {
-            demons.splice(demons.indexOf(strongest), 1);
-            events.push(`${strongest.demon.type} détruit!`);
-            onDemonKilled(state, locId);
-          }
-        }
-      }
+      wardHitStrongest(state, locId, state.fireCanKill ? 3 + bonus : 2, 'Brasier', events);
       break;
     }
     case 'stone': {
-      // Bulwark: 0 damage this wave
-      const loc = getLocation(state, locId);
-      (loc as any)._bulwarkActive = true;
-      events.push(`Bulwark activé — ${loc.name} est protégé cette vague.`);
+      const def = BULWARK_DEFENSE + enhancedBonus;
+      loc.comboDefense = (loc.comboDefense ?? 0) + def;
+      events.push(`Rempart : +${def} défense cette vague.`);
       break;
     }
     case 'wind': {
-      // Gale: redirect up to 3 non-locked, non-boss, non-wind demons
-      let redirected = 0;
-      const adjacent = getAliveAdjacentIds(locId, state);
-      for (let i = demons.length - 1; i >= 0 && redirected < 3; i--) {
-        const d = demons[i];
-        if (!d.demon.isLocked && !d.demon.isBoss && d.demon.type !== 'wind') {
-          const target = adjacent[Math.floor(Math.random() * adjacent.length)];
-          state.demonsAtLocations[target].push(d);
-          demons.splice(i, 1);
-          redirected++;
-          events.push(`${d.demon.type} redirigé vers ${getLocation(state, target).name}.`);
-        }
-      }
+      redirectDemons(state, locId, 1 + enhancedBonus, 'Bourrasque', events, false);
       break;
     }
     case 'light': {
-      // Flare: 1 damage to all + rearrange 1
-      const dmg = 1 + presenceBonus;
-      for (let i = demons.length - 1; i >= 0; i--) {
-        demons[i].currentStrength -= dmg;
-        if (demons[i].currentStrength <= 0) {
-          events.push(`${demons[i].demon.type} détruit par Flare!`);
-          onDemonKilled(state, locId);
-          demons.splice(i, 1);
-        }
-      }
+      wardHitAll(state, locId, 1 + presenceBonus + enhancedBonus, events, 'détruit par l\'Éclat');
       break;
     }
     case 'bone': {
-      // Mend: heal 2 Pop
-      const healLoc = getLocation(state, locId);
-      const healed = Math.min(2, healLoc.maxPopulation - healLoc.population);
-      healLoc.population += healed;
-      events.push(`Soin soigne ${healed} Pop à ${healLoc.name}.`);
+      const healed = healPop(loc, 1 + enhancedBonus);
+      if (healed > 0) events.push(`Soin : +${healed} Pop.`);
       break;
     }
     case 'frost': {
-      // Gel: freeze 1 demon (cannot attack this wave)
       if (demons.length > 0) {
-        const target = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-        (target as any)._frozen = true;
-        events.push(`❄ Gel: ${target.demon.type} gelé — ne peut pas attaquer.`);
+        const target = strongestOf(demons);
+        target.frozen = true;
+        events.push(`Gel : un ${DEMON_LABELS[target.demon.type]} est figé et n'attaque pas.`);
       }
       break;
     }
     case 'impact': {
-      // Fracas: 2 damage + knockback
-      if (demons.length > 0) {
-        const target = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-        const dmg = 2 + presenceBonus + powerBonus;
-        target.currentStrength -= dmg;
-        events.push(`💥 Fracas: ${dmg} dégâts à ${target.demon.type}.`);
-        if (target.currentStrength <= 0) {
-          demons.splice(demons.indexOf(target), 1);
-          events.push(`${target.demon.type} détruit!`);
-          onDemonKilled(state, locId);
-        } else {
-          // Knockback
-          const adj = getAliveAdjacentIds(locId, state);
-          if (adj.length > 0) {
-            const dest = adj[Math.floor(Math.random() * adj.length)];
-            demons.splice(demons.indexOf(target), 1);
-            state.demonsAtLocations[dest].push(target);
-            events.push(`${target.demon.type} repoussé vers ${getLocation(state, dest).name}.`);
-          }
-        }
+      const survivor = wardHitStrongest(state, locId, 2 + bonus, 'Fracas', events);
+      if (survivor && isMovable(survivor)) {
+        const dest = pushDemonAway(state, locId, survivor);
+        if (dest) events.push(`Fracas : ${DEMON_LABELS[survivor.demon.type]} repoussé vers ${dest}.`);
       }
       break;
     }
     case 'mind': {
-      // Volonté: stun 1 mind demon
-      const mindDemon = demons.find(d => d.demon.type === 'mind' || d.demon.isBoss);
+      const mindDemon = demons.find(d => d.demon.isBoss);
       if (mindDemon) {
-        (mindDemon as any)._frozen = true;
-        events.push(`🧠 Volonté: ${mindDemon.demon.type} étourdi — ne peut pas attaquer.`);
+        mindDemon.frozen = true;
+        events.push('Volonté : le démon de l\'esprit est étourdi et n\'attaque pas.');
       } else {
-        events.push('🧠 Volonté: aucun démon mental à cibler.');
+        loc.comboDefense = (loc.comboDefense ?? 0) + 1;
+        events.push('Volonté : +1 défense cette vague.');
       }
       break;
     }
     case 'unsight': {
-      // Invisibilité: location not targeted this wave
-      (loc as any)._unsight = true;
-      events.push(`👁 Invisibilité: ${loc.name} disparaît de la vue des chtoniens.`);
+      const target = demons.find(d => !d.frozen && !d.demon.isBoss);
+      if (target) {
+        target.frozen = true;
+        events.push(`Voile : un ${DEMON_LABELS[target.demon.type]} perd la trace du lieu.`);
+      }
       break;
     }
   }
@@ -1195,353 +1199,152 @@ function applyWardActive(state: GameState, locId: LocationId, ward: WardType, pr
 function applyComboActive(state: GameState, locId: LocationId, combo: WardCombo | TripleWardCombo, presenceBonus: number, events: string[]) {
   const demons = state.demonsAtLocations[locId];
   const loc = getLocation(state, locId);
-  const powerBonus = state.hero.wardPowerBonus ?? 0;
+  const bonus = presenceBonus + (state.hero.wardPowerBonus ?? 0);
+  const name = combo.activeName;
+  const addDefense = (n: number) => {
+    loc.comboDefense = (loc.comboDefense ?? 0) + n;
+    events.push(`${name} : +${n} défense cette vague.`);
+  };
+  const healHere = (n: number) => {
+    const healed = healPop(loc, n);
+    if (healed > 0) events.push(`${name} : +${healed} Pop.`);
+  };
+  const healEverywhere = (n: number) => {
+    for (const l of state.locations) if (!l.fallen) healPop(l, n);
+    events.push(`${name} : +${n} Pop dans chaque lieu.`);
+  };
+  const hitNeighbours = (dmg: number) => {
+    for (const adjId of getAliveAdjacentIds(locId, state)) wardHitAll(state, adjId, dmg, events);
+  };
 
   switch (combo.name) {
-    case 'Magma': {
-      // Éruption: 4 dmg to strongest + 3 defense
-      if (demons.length > 0) {
-        const strongest = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-        const dmg = 4 + presenceBonus + powerBonus;
-        strongest.currentStrength -= dmg;
-        events.push(`Eruption: ${dmg} dégâts à ${strongest.demon.type}.`);
-        if (strongest.currentStrength <= 0) {
-          demons.splice(demons.indexOf(strongest), 1);
-          events.push(`${strongest.demon.type} détruit!`);
-          onDemonKilled(state, locId);
-        }
-      }
-      (loc as any)._comboDefense = 3;
-      events.push('+3 défense cette vague.');
+    // --- Duos ---
+    case 'Magma': wardHitStrongest(state, locId, 4 + bonus, name, events); addDefense(2); break;
+    case 'Forge': wardHitStrongest(state, locId, 3 + bonus, name, events); addDefense(2); break;
+    case 'Soufflet': wardHitStrongest(state, locId, 4 + bonus, name, events); break;
+    case 'Inferno':
+      wardHitAll(state, locId, 2 + bonus, events);
+      hitNeighbours(1 + bonus);
       break;
-    }
-    case 'Tempête': {
-      // Ouragan: rearrange up to 3 demons between any locations
-      const tempRedirectables = demons.filter(d => !d.demon.isLocked && !d.demon.isBoss);
-      const tempCount = Math.min(3, tempRedirectables.length);
-      for (let i = 0; i < tempCount; i++) {
-        const d = tempRedirectables[i];
-        const adjIds = getAliveAdjacentIds(locId, state);
-        const target = adjIds.reduce((best, a) => {
-          const c = (state.demonsAtLocations[a] ?? []).length;
-          const bc = (state.demonsAtLocations[best] ?? []).length;
-          return c < bc ? a : best;
-        }, adjIds[0]);
-        const idx = demons.indexOf(d);
-        if (idx >= 0) {
-          demons.splice(idx, 1);
-          state.demonsAtLocations[target].push(d);
-          events.push(`Ouragan: ${d.demon.type} redirigé vers ${getLocation(state, target).name}.`);
-        }
-      }
-      if (tempCount === 0) events.push('Ouragan: aucun démon redistribuable.');
+    case 'Forteresse': addDefense(4); break;
+    case 'Tempête':
+    case 'Déviation': redirectDemons(state, locId, 2, name, events); break;
+    case 'Renouveau':
+      healEverywhere(1);
+      redirectDemons(state, locId, 1, name, events);
       break;
-    }
-    case 'Cataclysme': {
-      // Cataclysme: 5 dmg to strongest + immune + redirect all non-locked
-      if (demons.length > 0) {
-        const strongest = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-        const dmg = 5 + presenceBonus + powerBonus;
-        strongest.currentStrength -= dmg;
-        events.push(`Cataclysm: ${dmg} dégâts à ${strongest.demon.type}.`);
-        if (strongest.currentStrength <= 0) {
-          demons.splice(demons.indexOf(strongest), 1);
-          events.push(`${strongest.demon.type} détruit!`);
-          onDemonKilled(state, locId);
-        }
-      }
-      (loc as any)._bulwarkActive = true;
-      // Redirect remaining non-locked
-      const adj = getAliveAdjacentIds(locId, state);
-      for (let i = demons.length - 1; i >= 0; i--) {
-        if (!demons[i].demon.isLocked && !demons[i].demon.isBoss) {
-          const target = adj[Math.floor(Math.random() * adj.length)];
-          state.demonsAtLocations[target].push(demons[i]);
-          events.push(`${demons[i].demon.type} redirigé vers ${getLocation(state, target).name}.`);
-          demons.splice(i, 1);
-        }
-      }
-      break;
-    }
-    case 'Lumière Divine': {
-      // Lumière Divine: 4 dmg to all + heal 2 + purge str<=3
-      const dmg = 4 + presenceBonus + powerBonus;
-      for (let i = demons.length - 1; i >= 0; i--) {
-        demons[i].currentStrength -= dmg;
-        if (demons[i].currentStrength <= 0) {
-          events.push(`${demons[i].demon.type} purifié par Divine Light!`);
-          onDemonKilled(state, locId);
-          demons.splice(i, 1);
-        }
-      }
-      loc.population = Math.min(loc.maxPopulation, loc.population + 2);
-      events.push(`Divine Light: +2 Pop à ${loc.name}.`);
-      break;
-    }
-    case 'Grand Sanctuaire': {
-      // Grande Restauration: heal all 2 pop + rearrange non-boss
-      for (const l of state.locations) {
-        if (!l.fallen) l.population = Math.min(l.maxPopulation, l.population + 2);
-      }
-      events.push('Grand Restoration: +2 Pop partout!');
-      break;
-    }
-    case 'Bastion Éternel': {
-      // Dernier Rempart: 4 dmg to strongest + immune + heal 3
-      if (demons.length > 0) {
-        const strongest = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-        const dmg = 4 + presenceBonus + powerBonus;
-        strongest.currentStrength -= dmg;
-        events.push(`Last Stand: ${dmg} dégâts à ${strongest.demon.type}.`);
-        if (strongest.currentStrength <= 0) {
-          demons.splice(demons.indexOf(strongest), 1);
-          events.push(`${strongest.demon.type} détruit!`);
-          onDemonKilled(state, locId);
-        }
-      }
-      (loc as any)._bulwarkActive = true;
-      loc.population = Math.min(loc.maxPopulation, loc.population + 3);
-      events.push(`+3 Pop et immunité à ${loc.name}.`);
-      break;
-    }
-    case 'Nexus': {
-      // Apocalypse: 3 dmg to all here + all adjacent
-      const dmg = 3 + presenceBonus + powerBonus;
-      for (let i = demons.length - 1; i >= 0; i--) {
-        demons[i].currentStrength -= dmg;
-        if (demons[i].currentStrength <= 0) {
-          events.push(`${demons[i].demon.type} détruit par Apocalypse!`);
-          onDemonKilled(state, locId);
-          demons.splice(i, 1);
-        }
-      }
-      for (const adjId of getAdjacentIds(locId)) {
-        const adjDemons = state.demonsAtLocations[adjId];
-        for (let i = adjDemons.length - 1; i >= 0; i--) {
-          adjDemons[i].currentStrength -= dmg;
-          if (adjDemons[i].currentStrength <= 0) {
-            events.push(`${adjDemons[i].demon.type} détruit à ${getLocation(state, adjId).name}!`);
-            onDemonKilled(state, adjId);
-            adjDemons.splice(i, 1);
-          }
-        }
-      }
-      events.push(`Apocalypse: ${dmg} dégâts ici et aux lieux adjacents!`);
-      break;
-    }
-    case 'Inferno': {
-      // Tempête de Feu: 2 dmg to all here + adjacent locations
-      const dmg = 2 + presenceBonus + powerBonus;
-      for (let i = demons.length - 1; i >= 0; i--) {
-        demons[i].currentStrength -= dmg;
-        if (demons[i].currentStrength <= 0) {
-          events.push(`${demons[i].demon.type} détruit par Tempête de Feu!`);
-          onDemonKilled(state, locId);
-          demons.splice(i, 1);
-        }
-      }
-      for (const adjId of getAdjacentIds(locId)) {
-        const adjDemons = state.demonsAtLocations[adjId];
-        for (let i = adjDemons.length - 1; i >= 0; i--) {
-          adjDemons[i].currentStrength -= dmg;
-          if (adjDemons[i].currentStrength <= 0) {
-            events.push(`${adjDemons[i].demon.type} détruit à ${getLocation(state, adjId).name}!`);
-            onDemonKilled(state, adjId);
-            adjDemons.splice(i, 1);
-          }
-        }
-      }
-      events.push(`Tempête de Feu: ${dmg} dégâts ici et adjacents!`);
-      break;
-    }
-    case 'Forteresse': {
-      // Rempart: +5 defense this wave + attract 1 demon from each adjacent
-      (loc as any)._comboDefense = ((loc as any)._comboDefense ?? 0) + 5;
-      for (const adjId of getAdjacentIds(locId)) {
-        const adjDemons = state.demonsAtLocations[adjId];
-        const pullable = adjDemons.findIndex(d => !d.demon.isLocked && !d.demon.isBoss);
-        if (pullable >= 0) {
-          const [pulled] = adjDemons.splice(pullable, 1);
-          demons.push(pulled);
-          events.push(`Rempart attire ${pulled.demon.type} de ${getLocation(state, adjId).name}.`);
-        }
-      }
-      events.push(`Rempart: +5 défense cette vague à ${loc.name}.`);
-      break;
-    }
-    case 'Renouveau': {
-      // Restauration: heal 1 pop everywhere + redirect 2 demons
-      for (const l of state.locations) {
-        if (!l.fallen && l.population < l.maxPopulation) {
-          l.population++;
-        }
-      }
-      events.push('Restauration: +1 Pop partout!');
-      const renewRedirect = demons.filter(d => !d.demon.isLocked && !d.demon.isBoss);
-      for (let i = 0; i < Math.min(2, renewRedirect.length); i++) {
-        const d = renewRedirect[i];
-        const adjIds = getAliveAdjacentIds(locId, state);
-        const target = adjIds.reduce((best, a) => {
-          return (state.demonsAtLocations[a]?.length ?? 0) < (state.demonsAtLocations[best]?.length ?? 0) ? a : best;
-        }, adjIds[0]);
-        const idx = demons.indexOf(d);
-        if (idx >= 0) {
-          demons.splice(idx, 1);
-          state.demonsAtLocations[target].push(d);
-          events.push(`Restauration: ${d.demon.type} redirigé vers ${getLocation(state, target).name}.`);
-        }
-      }
-      break;
-    }
     case 'Sentinelle':
-    case 'Révélation': {
-      // Jugement/Illumination: 2 defense + 2 dmg to all revealed demons
-      (loc as any)._comboDefense = ((loc as any)._comboDefense ?? 0) + 2;
-      const revealDmg = 2 + presenceBonus + powerBonus;
-      for (let i = demons.length - 1; i >= 0; i--) {
-        if (demons[i].revealed) {
-          demons[i].currentStrength -= revealDmg;
-          if (demons[i].currentStrength <= 0) {
-            events.push(`${demons[i].demon.type} jugé et détruit!`);
-            onDemonKilled(state, locId);
-            demons.splice(i, 1);
-          }
-        }
-      }
-      events.push(`${combo.activeName}: +2 défense + ${revealDmg} dégâts aux démons révélés.`);
+    case 'Révélation':
+      addDefense(2);
+      for (const d of demons.filter(x => x.revealed)) wardHit(state, locId, d, 1 + bonus, events);
       break;
-    }
-    case 'Sanctuaire': {
-      // Refuge: heal 3 pop + +4 defense
-      loc.population = Math.min(loc.maxPopulation, loc.population + 3);
-      (loc as any)._comboDefense = ((loc as any)._comboDefense ?? 0) + 4;
-      events.push(`Refuge: +3 Pop et +4 défense à ${loc.name}.`);
+    case 'Sanctuaire': healHere(2); addDefense(3); break;
+    case 'Phare':
+      for (const d of demons) d.revealed = true;
+      wardHitAll(state, locId, 2 + bonus, events);
       break;
-    }
-    case 'Phare': {
-      // Éclat Solaire: 3 dmg + reveal all at this location
-      const phareDmg = 3 + presenceBonus + powerBonus;
-      for (let i = demons.length - 1; i >= 0; i--) {
-        demons[i].revealed = true;
-        demons[i].currentStrength -= phareDmg;
-        if (demons[i].currentStrength <= 0) {
-          events.push(`${demons[i].demon.type} détruit par Éclat Solaire!`);
-          onDemonKilled(state, locId);
-          demons.splice(i, 1);
-        }
-      }
-      events.push(`Éclat Solaire: ${phareDmg} dégâts + révélation à ${loc.name}.`);
+    case 'Consécration':
+      for (const d of demons.filter(x => x.currentStrength <= 2)) wardHit(state, locId, d, d.currentStrength, events, 'purifié');
+      addDefense(1);
       break;
-    }
-    case 'Consécration': {
-      // Purification: purge all demons with str <= 2
-      for (let i = demons.length - 1; i >= 0; i--) {
-        if (demons[i].currentStrength <= 2) {
-          events.push(`${demons[i].demon.type} purifié (str ${demons[i].currentStrength})!`);
-          onDemonKilled(state, locId);
-          demons.splice(i, 1);
-        }
-      }
-      events.push(`Purification: tous les démons faibles purifiés.`);
-      break;
-    }
     case 'Bûcher': {
-      // Crémation: 3 dmg to all, heal 1 pop per kill
-      const bucherDmg = 3 + presenceBonus + powerBonus;
-      let kills = 0;
-      for (let i = demons.length - 1; i >= 0; i--) {
-        demons[i].currentStrength -= bucherDmg;
-        if (demons[i].currentStrength <= 0) {
-          kills++;
-          events.push(`${demons[i].demon.type} incinéré!`);
-          onDemonKilled(state, locId);
-          demons.splice(i, 1);
-        }
-      }
-      if (kills > 0) {
-        const healPop = Math.min(kills, loc.maxPopulation - loc.population);
-        loc.population += healPop;
-        events.push(`Crémation: ${bucherDmg} dégâts à tous, +${healPop} Pop.`);
-      } else {
-        events.push(`Crémation: ${bucherDmg} dégâts à tous les démons.`);
-      }
+      const kills = wardHitAll(state, locId, 2 + bonus, events, 'incinéré');
+      if (kills > 0) healHere(kills);
       break;
     }
-    case 'Déviation': {
-      // Bourrasque: redirect up to 3 non-locked demons
-      const devRedirect = demons.filter(d => !d.demon.isLocked && !d.demon.isBoss);
-      const devCount = Math.min(3, devRedirect.length);
-      for (let i = 0; i < devCount; i++) {
-        const d = devRedirect[i];
-        const adjIds = getAliveAdjacentIds(locId, state);
-        const target = adjIds.reduce((best, a) => {
-          return (state.demonsAtLocations[a]?.length ?? 0) < (state.demonsAtLocations[best]?.length ?? 0) ? a : best;
-        }, adjIds[0]);
-        const idx = demons.indexOf(d);
-        if (idx >= 0) {
-          demons.splice(idx, 1);
-          state.demonsAtLocations[target].push(d);
-          events.push(`Bourrasque: ${d.demon.type} redirigé vers ${getLocation(state, target).name}.`);
-        }
-      }
-      if (devCount === 0) events.push('Bourrasque: aucun démon redistribuable.');
+    case 'Brume':
+      for (const d of [...demons].sort((a, b) => b.currentStrength - a.currentStrength).slice(0, 2)) d.frozen = true;
+      if (demons.length > 0) events.push(`${name} : ${Math.min(2, demons.length)} démon(s) figé(s).`);
+      break;
+    case 'Permafrost':
+      addDefense(2);
+      if (demons.length > 0) { strongestOf(demons).frozen = true; events.push(`${name} : le démon le plus fort est figé.`); }
+      break;
+    case 'Aurore':
+      for (const d of demons) { d.revealed = true; if (d.currentStrength <= 2) d.frozen = true; }
+      wardHitStrongest(state, locId, 1 + bonus, name, events);
+      break;
+    case 'Séisme':
+      wardHitAll(state, locId, 1 + bonus, events);
+      redirectDemons(state, locId, 2, name, events);
+      break;
+    case 'Volcan': {
+      const survivor = wardHitStrongest(state, locId, 4 + bonus, name, events);
+      if (survivor && isMovable(survivor)) pushDemonAway(state, locId, survivor);
       break;
     }
-    case 'Soufflet': {
-      // Brasier: 4 dmg to strongest (no redirect)
-      if (demons.length > 0) {
-        const strongest = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-        const dmg = 4 + presenceBonus + powerBonus;
-        strongest.currentStrength -= dmg;
-        events.push(`Brasier: ${dmg} dégâts à ${strongest.demon.type}.`);
-        if (strongest.currentStrength <= 0) {
-          demons.splice(demons.indexOf(strongest), 1);
-          events.push(`${strongest.demon.type} détruit!`);
-          onDemonKilled(state, locId);
-        }
-      }
+    case 'Sérénité': {
+      for (const d of demons.filter(x => x.demon.isBoss)) d.frozen = true;
+      addDefense(2);
       break;
     }
-    case 'Forge': {
-      // Forge: 3 dmg + 2 defense
-      if (demons.length > 0) {
-        const strongest = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-        const dmg = 3 + presenceBonus + powerBonus;
-        strongest.currentStrength -= dmg;
-        events.push(`Forge: ${dmg} dégâts à ${strongest.demon.type}.`);
-        if (strongest.currentStrength <= 0) {
-          demons.splice(demons.indexOf(strongest), 1);
-          events.push(`${strongest.demon.type} détruit!`);
-          onDemonKilled(state, locId);
-        }
+    case 'Résonance': {
+      const boss = demons.find(d => d.demon.isBoss);
+      if (boss) {
+        weaken(boss, 2);
+        state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 2);
+        events.push(`${name} : la force du démon de l'esprit est absorbée (+2 PV).`);
       }
-      (loc as any)._comboDefense = ((loc as any)._comboDefense ?? 0) + 2;
-      events.push('+2 défense cette vague.');
+      addDefense(1);
       break;
     }
-    default:
-      events.push(`${combo.activeName} activé.`);
+
+    // --- Trios ---
+    case 'Cataclysme':
+      wardHitStrongest(state, locId, 5 + bonus, name, events);
+      addDefense(4);
+      redirectDemons(state, locId, 2, name, events);
+      break;
+    case 'Lumière Divine':
+      wardHitAll(state, locId, 3 + bonus, events, 'purifié');
+      healHere(2);
+      break;
+    case 'Grand Sanctuaire':
+      healEverywhere(2);
+      redirectDemons(state, locId, 3, name, events);
+      break;
+    case 'Bastion Éternel':
+      wardHitStrongest(state, locId, 4 + bonus, name, events);
+      addDefense(6);
+      healHere(2);
+      break;
+    case 'Nexus':
+      wardHitAll(state, locId, 2 + bonus, events);
+      hitNeighbours(2 + bonus);
+      break;
   }
 }
 
 function onDemonKilled(state: GameState, locationId: LocationId) {
-  // Arlen charge
+  state.stats.demonsKilled++;
+
   if (state.hero.id === 'arlen' && locationId === state.presenceLocation) {
-    state.hero.arlenCharge = (state.hero.arlenCharge ?? 0) + 1;
-    if (state.hero.arlenCharge >= 5) {
-      addLog(state, 'Arlen atteint Charge 5 — Mist Walk disponible!', true);
-    }
+    const before = state.hero.arlenCharge ?? 0;
+    state.hero.arlenCharge = before + 1;
+    if (before < 5 && before + 1 >= 5) addLog(state, 'Charge 5 : la Marche-brume est disponible.', true);
   }
 
-  // Leesha Hora Craft
-  if (state.hero.id === 'leesha') {
-    // +1 ink to any stockpile (pick the one with least)
+  // Leesha : une encre par vague, récupérée sur les os des démons
+  if (state.hero.id === 'leesha' && !state.horaInkGained) {
     const living = state.locations.filter(l => !l.fallen);
     if (living.length > 0) {
       const target = living.reduce((a, b) => a.stockpile.ink <= b.stockpile.ink ? a : b);
       target.stockpile.ink = Math.min(6, target.stockpile.ink + 1);
+      state.horaInkGained = true;
     }
   }
+}
+
+/** Dégâts d'un héros, d'un guerrier ou d'un objet : ils peuvent toujours tuer. */
+function heroHit(state: GameState, locId: LocationId, d: DemonAtLocation, dmg: number, events: string[], verb = 'détruit'): boolean {
+  d.currentStrength -= dmg;
+  if (d.currentStrength > 0) return false;
+  const list = state.demonsAtLocations[locId];
+  const idx = list.indexOf(d);
+  if (idx >= 0) list.splice(idx, 1);
+  events.push(`${getLocation(state, locId).name} : ${DEMON_LABELS[d.demon.type]} ${verb} !`);
+  onDemonKilled(state, locId);
+  return true;
 }
 
 // ============================================================
@@ -1561,35 +1364,32 @@ export function resolveDamage(state: GameState): string[] {
     // Calculate defense (mesh-aware)
     let defense = getWardDefense(loc, state);
     // Forbiddance Circle (Leesha consumable)
-    if ((loc as any)._forbiddance > 0) {
-      events.push(`${loc.name}: Forbiddance Circle — aucun dégât!`);
-      (loc as any)._forbiddance--;
-      if ((loc as any)._forbiddance <= 0) delete (loc as any)._forbiddance;
+    if (loc.forbiddance) {
+      events.push(`${loc.name} : protégé par le Cercle d'interdiction.`);
+      loc.forbiddance--;
+      for (const d of demons) { d.lullaby = false; d.frozen = false; }
       continue;
     }
-    // Unsight: location invisible this wave
-    if ((loc as any)._unsight) {
-      events.push(`${loc.name}: Dissimulation — les chtoniens passent sans voir!`);
-      delete (loc as any)._unsight;
-      continue;
-    }
-    if ((loc as any)._bulwarkActive) {
-      events.push(`${loc.name}: Rempart — aucun dégât!`);
-      delete (loc as any)._bulwarkActive;
-      delete (loc as any)._comboDefense;
+    if (loc.bulwarkActive) {
+      events.push(`${loc.name} : lieu protégé, aucune perte.`);
+      loc.bulwarkActive = false;
+      loc.comboDefense = 0;
       continue;
     }
     // Filter out lullaby'd and frozen demons
-    const activeDemonsCount = demons.filter(d => !(d as any)._lullaby && !(d as any)._frozen).length;
+    const activeDemonsCount = demons.filter(d => !d.lullaby && !d.frozen).length;
     if (activeDemonsCount === 0 && demons.length > 0) {
-      events.push(`${loc.name}: Lullaby — démons endormis, aucun dégât!`);
-      for (const d of demons) delete (d as any)._lullaby;
+      events.push(`${loc.name} : les démons sont endormis ou figés, aucune perte.`);
+      for (const d of demons) { d.lullaby = false; d.frozen = false; }
+      loc.comboDefense = 0;
       continue;
     }
-    if ((loc as any)._comboDefense) {
-      defense += (loc as any)._comboDefense;
-      delete (loc as any)._comboDefense;
+    if (loc.comboDefense) {
+      defense += loc.comboDefense;
+      loc.comboDefense = 0;
     }
+
+    if (locId === state.presenceLocation) defense += state.talentEffects.presenceDefense;
 
     // Water demons halve defense
     const hasWater = demons.some(d => d.demon.type === 'water');
@@ -1600,14 +1400,15 @@ export function resolveDamage(state: GameState): string[] {
     if (hasRock && defense > 0) defense = Math.max(0, defense - 1);
 
     // Total demon strength (skip lullaby'd)
-    const totalStr = demons.filter(d => !(d as any)._lullaby && !(d as any)._frozen).reduce((sum, d) => sum + Math.max(0, d.currentStrength), 0);
+    const totalStr = demons.filter(d => !d.lullaby && !d.frozen).reduce((sum, d) => sum + Math.max(0, d.currentStrength), 0);
+    const mindAttackers = demons.filter(d => d.demon.type === 'mind' && !d.lullaby && !d.frozen).length;
     // Clean up lullaby/frozen markers
-    for (const d of demons) { delete (d as any)._lullaby; delete (d as any)._frozen; }
+    for (const d of demons) { d.lullaby = false; d.frozen = false; }
     const damage = Math.max(0, totalStr - defense);
 
     if (damage > 0) {
       loc.population -= damage;
-      events.push(`${loc.name}: ${damage} dégâts! (Pop: ${Math.max(0, loc.population)})`);
+      events.push(`${loc.name} : ${damage} pertes (Pop ${Math.max(0, loc.population)}).`);
 
       // Flame demons destroy resources
       const flameCount = demons.filter(d => d.demon.type === 'flame').length;
@@ -1620,24 +1421,23 @@ export function resolveDamage(state: GameState): string[] {
 
       // Mind demon direct hero damage (reduced by mind ward protection)
       if (locId === state.presenceLocation) {
-        let mindProtection = (state as any)._mindProtection ?? 0;
-        const mindDemons = demons.filter(d => d.demon.type === 'mind');
-        for (const md of mindDemons) {
+        let mindProtection = state.mindProtection ?? 0;
+        for (let m = 0; m < mindAttackers; m++) {
           if (mindProtection > 0) {
             mindProtection--;
-            events.push(`🧠 Rune d'Esprit bloque l'attaque mentale!`);
+            events.push('La rune d\'Esprit bloque l\'attaque mentale.');
           } else {
             state.hero.hp -= 2;
-            events.push(`Démon d'Esprit inflige 2 dégâts directs à ${state.hero.name}! (HP: ${state.hero.hp})`);
+            events.push(`Le démon de l'esprit inflige 2 dégâts à ${state.hero.name} (PV ${Math.max(0, state.hero.hp)}).`);
           }
         }
-        delete (state as any)._mindProtection;
+        state.mindProtection = 0;
 
         // Overflow to hero
         if (loc.population < 0) {
           const overflow = Math.abs(loc.population);
           state.hero.hp -= overflow;
-          events.push(`Overflow: ${overflow} dégâts à ${state.hero.name}! (HP: ${state.hero.hp})`);
+          events.push(`Le lieu déborde : ${overflow} dégâts à ${state.hero.name} (PV ${Math.max(0, state.hero.hp)}).`);
           // Arlen charge from damage
           if (state.hero.id === 'arlen') {
             state.hero.arlenCharge = (state.hero.arlenCharge ?? 0) + 1;
@@ -1652,13 +1452,13 @@ export function resolveDamage(state: GameState): string[] {
         loc.fallenNightsAgo = 0;
         // Destroy wards
         loc.wards = loc.wards.map(() => ({ ward: null, isTemporary: false, durability: 0, xp: 0, enhanced: false }));
-        events.push(`${loc.name} est TOMBÉ!`);
-        addLog(state, `${loc.name} est tombé!`, true);
+        events.push(`${loc.name} est TOMBÉ !`);
+        addLog(state, `${loc.name} est tombé.`, true);
         // Hero presence location falls = game over
         if (locId === state.presenceLocation) {
           state.gameOver = true;
           state.victory = false;
-          state.defeatReason = `${loc.name} est tombé — ${state.hero.name} est submergé par les démons!`;
+          state.defeatReason = `${loc.name} est tombé. ${state.hero.name} n'a pas pu tenir.`;
         }
         // Demons scatter: ~50% of surviving demons migrate to adjacent alive locations
         const scatterTargets = getAdjacentIds(locId).filter(a => {
@@ -1671,45 +1471,29 @@ export function resolveDamage(state: GameState): string[] {
             const d = demons.pop()!;
             const targetId = scatterTargets[s % scatterTargets.length];
             state.demonsAtLocations[targetId].push(d);
-            events.push(`${d.demon.type} fuit ${loc.name} vers ${getLocation(state, targetId).name}!`);
+            events.push(`Un ${DEMON_LABELS[d.demon.type]} déferle vers ${getLocation(state, targetId).name}.`);
           }
         }
       }
     } else {
-      events.push(`${loc.name}: wards tiennent! (0 dégâts)`);
+      events.push(`${loc.name} : les runes tiennent.`);
     }
 
-    // === WARD WEAR: demons erode wards even if defense holds ===
-    if (!loc.fallen && demons.length > 0) {
+    // Usure : les runes ne s'abîment que si la défense a cédé
+    if (damage > 0 && !loc.fallen && !state.campaignModifiers?.wardsProtected) {
       const mesh = analyzeMesh(loc);
-      let wear = demons.length >= 5 ? 2 : 1;
-      // Fortified mesh: no wear from light pressure (1-2 demons), but heavy still causes wear
-      if (mesh.tier === 'fortified') wear = demons.length >= 3 ? 1 : 0;
-      // Reinforced mesh: reduce wear by 1
-      else if (mesh.tier === 'reinforced') wear = Math.max(0, wear - 1);
-      if (wear === 0) continue;
-      const wardSlots = loc.wards.filter(ws => ws.ward && !ws.isTemporary);
-
-      if (demons.length < 3 && wardSlots.length > 0) {
-        // Light pressure: only 1 random ward takes wear
-        const target = wardSlots[Math.floor(Math.random() * wardSlots.length)];
-        target.durability = Math.max(0, target.durability - wear);
-        if (target.durability === 0) {
-          events.push(`⚠ ${loc.name}: rune ${target.ward} brisée par l'assaut!`);
-          target.ward = null;
-          target.xp = 0;
-          target.enhanced = false;
-        }
-      } else {
-        // Heavy pressure: all wards take wear
-        for (const ws of wardSlots) {
-          ws.durability = Math.max(0, ws.durability - wear);
-          if (ws.durability === 0) {
-            events.push(`⚠ ${loc.name}: rune ${ws.ward} brisée par l'assaut!`);
-            ws.ward = null;
-            ws.xp = 0;
-            ws.enhanced = false;
-          }
+      let wear = 1;
+      if (mesh.tier === 'fortified' || (mesh.tier === 'reinforced' && demons.length < 5)) wear = 0;
+      const standing = loc.wards.filter(ws => ws.ward && !ws.isTemporary);
+      // Une brèche légère abîme une rune, un assaut massif les abîme toutes
+      const worn = demons.length < 5 ? shuffle(standing).slice(0, 1) : standing;
+      for (const ws of worn) {
+        ws.durability = Math.max(0, ws.durability - wear);
+        if (ws.durability === 0) {
+          events.push(`${loc.name} : ${runeOf(ws.ward!)} brisée par l'assaut !`);
+          ws.ward = null;
+          ws.xp = 0;
+          ws.enhanced = false;
         }
       }
     }
@@ -1738,7 +1522,7 @@ export function resolveDamage(state: GameState): string[] {
 export function endNight(state: GameState): void {
   // Fallen locations: demons grow
   for (const loc of state.locations) {
-    if (loc.fallen) {
+    if (loc.fallen && loc.maxPopulation > 0) {
       loc.fallenNightsAgo++;
       const demons = state.demonsAtLocations[loc.id];
       for (const d of demons) {
@@ -1746,7 +1530,7 @@ export function endNight(state: GameState): void {
       }
       // Horde check — fallen location demons attack adjacent
       if (loc.fallenNightsAgo >= HORDE_FORMATION_NIGHTS) {
-        addLog(state, `HORDE se forme à ${loc.name}! Les démons attaquent un lieu adjacent!`, true);
+        addLog(state, `Une horde s'est formée : ${loc.name} lâche ses démons sur un voisin.`, true);
         const adjIds = getAdjacentIds(loc.id);
         const aliveAdj = adjIds.filter(a => {
           const adjLoc = getLocation(state, a);
@@ -1761,11 +1545,11 @@ export function endNight(state: GameState): void {
           const hordeDmg = demons.reduce((sum, d) => sum + Math.max(1, d.currentStrength), 0);
           const popLoss = Math.min(targetLoc.population, Math.ceil(hordeDmg / 3));
           targetLoc.population -= popLoss;
-          addLog(state, `La Horde de ${loc.name} inflige ${popLoss} pertes à ${targetLoc.name}! (Pop: ${targetLoc.population}/${targetLoc.maxPopulation})`, true);
+          addLog(state, `${targetLoc.name} : la horde cause ${popLoss} pertes (Pop ${targetLoc.population}/${targetLoc.maxPopulation}).`, true);
           if (targetLoc.population <= 0) {
             targetLoc.fallen = true;
             targetLoc.fallenNightsAgo = 0;
-            addLog(state, `${targetLoc.name} TOMBE sous l'assaut de la Horde!`, true);
+            addLog(state, `${targetLoc.name} TOMBE sous l'assaut de la horde !`, true);
           }
         }
       }
@@ -1791,12 +1575,12 @@ export function endNight(state: GameState): void {
     } else if (nightsPlayed >= state.maxNights) {
       state.gameOver = true;
       state.victory = true;
-      addLog(state, `L'aube se lève — vous avez survécu ${state.maxNights} nuit${state.maxNights > 1 ? 's' : ''}!`, true);
+      addLog(state, `L'aube se lève : ${state.maxNights} nuit${state.maxNights > 1 ? 's' : ''} survécue${state.maxNights > 1 ? 's' : ''}.`, true);
     } else {
       // Continue to next day — LEVEL UP
       state.nightNumber++;
       state.hero.level++;
-      if (state.hero.wardPowerBonus < 4) state.hero.wardPowerBonus++;
+      if (state.hero.wardPowerBonus < MAX_WARD_POWER + state.talentEffects.wardPower) state.hero.wardPowerBonus++;
       state.hero.maxHp += 1;
       state.hero.hp = Math.min(state.hero.hp + 5, state.hero.maxHp); // heal 5 HP
       if (state.hero.id === 'arlen') {
@@ -1806,8 +1590,15 @@ export function endNight(state: GameState): void {
         // Warriors heal between nights
         for (const w of (state.hero.jardir_warriors ?? [])) w.strength = Math.min(w.strength + 1, 3);
       }
-      addLog(state, `Nuit ${nightsPlayed} survécue! Niveau ${state.hero.level} — wards +${state.hero.wardPowerBonus} dégâts, +1 HP max`, true);
+      addLog(state, `Nuit ${nightsPlayed} survécue. Niveau ${state.hero.level} : dégâts des runes +${state.hero.wardPowerBonus}, +1 PV max.`, true);
     }
+  }
+
+  // Les effets « cette nuit » s'arrêtent à l'aube
+  if (state.campaignModifiers) {
+    state.campaignModifiers.extraDemonsPerWave = 0;
+    state.campaignModifiers.demonStrengthBonus = 0;
+    state.campaignModifiers.wardsProtected = false;
   }
 
   state.phase = 'day';
@@ -1818,28 +1609,30 @@ export function endNight(state: GameState): void {
 // Threat Forecast
 // ============================================================
 
+/** Force démoniaque attendue par vague et par lieu, comparée à la défense en place. */
 export function getThreatForecast(state: GameState): Record<LocationId, ThreatLevel> {
-  const forecast: Record<LocationId, ThreatLevel> = {} as any;
-  const demonsPerWave = DEMONS_PER_WAVE[state.nightNumber] ?? Math.min(12, 6 + Math.floor((state.nightNumber - 12) / 2));
+  const forecast = {} as Record<LocationId, ThreatLevel>;
+  const living = state.locations.filter(l => !l.fallen && l.maxPopulation > 0);
+  const available = state.mode === 'campaign' ? Math.max(state.nightNumber, state.chapter) : state.nightNumber;
+  const perWave = Math.max(living.length, demonsPerWave(state) + (state.campaignModifiers?.extraDemonsPerWave ?? 0));
+  const bonus = (state.campaignModifiers?.demonStrengthBonus ?? 0) + (state.chapterStrength ?? 0);
 
   for (const loc of state.locations) {
-    if (loc.fallen) { forecast[loc.id] = 'low'; continue; }
+    if (loc.fallen || loc.maxPopulation === 0) { forecast[loc.id] = 'low'; continue; }
+    const types = TERRAIN_DEMON_AFFINITY[loc.terrain].primary
+      .map(t => DEMON_TYPES.find(d => d.type === t)!)
+      .filter(d => d.introducedChapter <= available);
+    // Les démons de vent arrivent par deux
+    const avg = types.length === 0 ? 3 : types.reduce((s, d) => s + (d.type === 'wind' ? 2 : d.baseStrength), 0) / types.length;
+    // La première place de la liste reçoit les démons surnuméraires
+    const count = Math.floor(perWave / living.length) + (living.indexOf(loc) < perWave % living.length ? 1 : 0);
+    let defense = getWardDefense(loc, state);
+    for (const ws of loc.wards) if (ws.ward) defense += EXPECTED_WARD_VALUE[ws.ward];
+    const expected = count * (avg + bonus) - defense;
 
-    // Estimate threat based on demon targeting + ward strength
-    const defense = getWardDefense(loc);
-    let threatScore = 0;
-
-    // Location-specific targeting
-    if (loc.id === 'lakton') threatScore += 2; // Water Demons
-    if (loc.id === 'desert_spear') threatScore += 1; // some Water Demons
-    if (loc.population >= 5) threatScore += 1; // Rock Demons target high pop
-
-    threatScore -= defense;
-    threatScore += Math.random() * 2; // some uncertainty
-
-    if (threatScore <= 0) forecast[loc.id] = 'low';
-    else if (threatScore <= 2) forecast[loc.id] = 'medium';
-    else if (threatScore <= 4) forecast[loc.id] = 'high';
+    if (expected <= 0) forecast[loc.id] = 'low';
+    else if (expected <= 2) forecast[loc.id] = 'medium';
+    else if (expected <= 5) forecast[loc.id] = 'high';
     else forecast[loc.id] = 'extreme';
   }
 
@@ -1852,7 +1645,7 @@ export function getThreatForecast(state: GameState): Record<LocationId, ThreatLe
 
 export function arlenWardedFist(state: GameState): string[] {
   if (state.hero.id !== 'arlen' || state.heroWaveAbilityUsed) return ['Déjà utilisé.'];
-  if (state.hero.ap <= 0) return ['Pas assez d\'AP.'];
+  if (state.hero.ap <= 0) return ['Pas assez de PA.'];
   const charge = state.hero.arlenCharge ?? 0;
   if (charge <= 0) return ['Pas de charge.'];
 
@@ -1861,17 +1654,10 @@ export function arlenWardedFist(state: GameState): string[] {
 
   // Deal damage = charge to strongest demon
   const target = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-  target.currentStrength -= charge;
-
   state.hero.ap--;
   state.heroWaveAbilityUsed = true;
-  const events = [`Warded Fist: ${charge} dégâts à ${target.demon.type}!`];
-
-  if (target.currentStrength <= 0) {
-    demons.splice(demons.indexOf(target), 1);
-    events.push(`${target.demon.type} détruit!`);
-    onDemonKilled(state, state.presenceLocation);
-  }
+  const events = [`Poing runé : -${charge} force pour un ${DEMON_LABELS[target.demon.type]}.`];
+  heroHit(state, state.presenceLocation, target, charge, events);
 
   return events;
 }
@@ -1879,10 +1665,12 @@ export function arlenWardedFist(state: GameState): string[] {
 export function arlenMistWalk(state: GameState, targetLocationId: LocationId): boolean {
   if (state.hero.id !== 'arlen') return false;
   if ((state.hero.arlenCharge ?? 0) < 5) return false;
+  const target = getLocation(state, targetLocationId);
+  if (target.fallen || target.maxPopulation === 0) return false;
 
   state.presenceLocation = targetLocationId;
   state.hero.arlenCharge = 0;
-  addLog(state, `Mist Walk! Arlen se téléporte à ${getLocation(state, targetLocationId).name}. Charge reset à 0.`, true);
+  addLog(state, `Marche-brume : Arlen réapparaît, ${target.name}.`, true);
   return true;
 }
 
@@ -1893,9 +1681,9 @@ export function arlenMistWalk(state: GameState, targetLocationId: LocationId): b
 export function arlenYoung_leurre(state: GameState): string[] {
   if (state.hero.id !== 'arlen_young') return ['Arlen jeune uniquement.'];
   if (state.heroWaveAbilityUsed) return ['Déjà utilisé cette vague.'];
-  if (state.hero.ap <= 0) return ['Pas assez d\'AP.'];
+  if (state.hero.ap <= 0) return ['Pas assez de PA.'];
 
-  const adjacentIds = getAdjacentIds(state.presenceLocation);
+  const adjacentIds = getAliveAdjacentIds(state.presenceLocation, state);
   for (const adjId of adjacentIds) {
     const demons = state.demonsAtLocations[adjId];
     const idx = demons.findIndex(d => !d.demon.isLocked && !d.demon.isBoss);
@@ -1906,8 +1694,8 @@ export function arlenYoung_leurre(state: GameState): string[] {
       state.heroWaveAbilityUsed = true;
       const fromName = getLocation(state, adjId).name;
       const toName = getLocation(state, state.presenceLocation).name;
-      addLog(state, `Leurre! Arlen attire un ${demon.demon.type} de ${fromName} vers ${toName}.`, true);
-      return [`🏃 Leurre: ${demon.demon.type} attiré de ${fromName} vers ${toName}!`];
+      addLog(state, `Leurre : Arlen attire un ${DEMON_LABELS[demon.demon.type]} vers ${toName}.`, true);
+      return [`Leurre : un ${DEMON_LABELS[demon.demon.type]} quitte ${fromName} pour ${toName}.`];
     }
   }
   return ['Aucun démon à attirer des lieux adjacents.'];
@@ -1920,23 +1708,18 @@ export function arlenYoung_leurre(state: GameState): string[] {
 export function jardirYoung_spearStrike(state: GameState): string[] {
   if (state.hero.id !== 'jardir_young') return ['Jardir jeune uniquement.'];
   if (state.heroWaveAbilityUsed) return ['Déjà utilisé cette vague.'];
-  if (state.hero.ap <= 0) return ['Pas assez d\'AP.'];
+  if (state.hero.ap <= 0) return ['Pas assez de PA.'];
 
   const demons = state.demonsAtLocations[state.presenceLocation];
   if (demons.length === 0) return ['Pas de démon à la Présence.'];
 
   const target = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-  target.currentStrength -= 2;
   state.hero.ap--;
   state.heroWaveAbilityUsed = true;
 
-  const events = [`🔱 Coup de Lance: 2 dégâts à ${target.demon.type}!`];
-  if (target.currentStrength <= 0) {
-    demons.splice(demons.indexOf(target), 1);
-    events.push(`${target.demon.type} détruit!`);
-    onDemonKilled(state, state.presenceLocation);
-  }
-  addLog(state, `Coup de Lance: 2 dégâts à ${target.demon.type}.`);
+  const events = [`Coup de lance : -2 force pour un ${DEMON_LABELS[target.demon.type]}.`];
+  heroHit(state, state.presenceLocation, target, 2, events);
+  addLog(state, events[0]);
   return events;
 }
 
@@ -1947,23 +1730,18 @@ export function jardirYoung_spearStrike(state: GameState): string[] {
 export function rojerYoung_melody(state: GameState): string[] {
   if (state.hero.id !== 'rojer_young') return ['Rojer jeune uniquement.'];
   if (state.heroWaveAbilityUsed) return ['Déjà utilisé cette vague.'];
-  if (state.hero.ap <= 0) return ['Pas assez d\'AP.'];
+  if (state.hero.ap <= 0) return ['Pas assez de PA.'];
 
   const demons = state.demonsAtLocations[state.presenceLocation];
   if (demons.length === 0) return ['Pas de démon à la Présence.'];
 
   const target = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-  target.currentStrength = Math.max(0, target.currentStrength - 2);
   state.hero.ap--;
   state.heroWaveAbilityUsed = true;
 
-  const events = [`🎵 Mélodie Instinctive: ${target.demon.type} affaibli (force ${target.currentStrength})!`];
-  if (target.currentStrength <= 0) {
-    demons.splice(demons.indexOf(target), 1);
-    events.push(`${target.demon.type} dissipé par la musique!`);
-    onDemonKilled(state, state.presenceLocation);
-  }
-  addLog(state, `Mélodie Instinctive affaiblit ${target.demon.type}.`);
+  const events = [`Mélodie instinctive : -2 force pour un ${DEMON_LABELS[target.demon.type]}.`];
+  heroHit(state, state.presenceLocation, target, 2, events, 'dissipé');
+  addLog(state, events[0]);
   return events;
 }
 
@@ -1974,19 +1752,19 @@ export function rojerYoung_melody(state: GameState): string[] {
 export function leeshaYoung_cataplasme(state: GameState): string[] {
   if (state.hero.id !== 'leesha_young') return ['Leesha jeune uniquement.'];
   if (state.heroWaveAbilityUsed) return ['Déjà utilisé cette vague.'];
-  if (state.hero.ap <= 0) return ['Pas assez d\'AP.'];
+  if (state.hero.ap <= 0) return ['Pas assez de PA.'];
 
   // Heal the location at presence (or most damaged)
   const loc = getLocation(state, state.presenceLocation);
   if (loc.fallen) return ['Lieu tombé.'];
 
-  const healed = Math.min(2, loc.maxPopulation - loc.population);
-  loc.population += healed;
+  if (loc.population >= loc.maxPopulation) return ['Personne à soigner ici.'];
+  const healed = healPop(loc, 2);
   state.hero.ap--;
   state.heroWaveAbilityUsed = true;
 
-  addLog(state, `Cataplasme: +${healed} Pop à ${loc.name}.`);
-  return [`🌿 Cataplasme: +${healed} Pop à ${loc.name} (${loc.population}/${loc.maxPopulation})`];
+  addLog(state, `Cataplasme, ${loc.name} : +${healed} Pop.`);
+  return [`Cataplasme, ${loc.name} : +${healed} Pop (${loc.population}/${loc.maxPopulation}).`];
 }
 
 // ============================================================
@@ -1995,7 +1773,7 @@ export function leeshaYoung_cataplasme(state: GameState): string[] {
 
 export function jardir_deployWarrior(state: GameState, locationId: LocationId): string[] {
   if (state.hero.id !== 'jardir') return ['Jardir uniquement.'];
-  if (state.hero.ap <= 0) return ['Pas assez d\'AP.'];
+  if (state.hero.ap <= 0) return ['Pas assez de PA.'];
   const loc = getLocation(state, locationId);
   if (loc.fallen) return ['Lieu tombé.'];
 
@@ -2003,21 +1781,21 @@ export function jardir_deployWarrior(state: GameState, locationId: LocationId): 
   state.hero.jardir_warriors.push({ locationId, strength: 2 });
   state.hero.ap--;
 
-  addLog(state, `Sharum déployé à ${loc.name} (force 2).`);
-  return [`Guerrier Sharum déployé à ${loc.name} (force 2).`];
+  addLog(state, `${loc.name} : un Sharum prend position (force 2).`);
+  return [`${loc.name} : un Sharum prend position (force 2).`];
 }
 
 export function jardir_crownOfKaji(state: GameState): string[] {
   if (state.hero.id !== 'jardir') return ['Jardir uniquement.'];
-  if (state.hero.ap < 2) return ['Coûte 2 AP.'];
+  if (state.hero.ap < 2) return ['Coûte 2 PA.'];
   const warriors = state.hero.jardir_warriors ?? [];
   if (warriors.length === 0) return ['Aucun guerrier déployé.'];
 
   for (const w of warriors) w.strength += 2;
   state.hero.ap -= 2;
 
-  addLog(state, 'Crown of Kaji! Tous les guerriers +2 force.', true);
-  return [`Crown of Kaji: ${warriors.length} guerrier(s) gagnent +2 force!`];
+  addLog(state, 'Couronne de Kaji : tous les guerriers gagnent +2 force.', true);
+  return [`Couronne de Kaji : ${warriors.length} guerrier(s) gagnent +2 force.`];
 }
 
 export function jardir_rally(state: GameState): string[] {
@@ -2026,11 +1804,11 @@ export function jardir_rally(state: GameState): string[] {
   if (warriors.length === 0) return ['Pas de guerrier à la Présence.'];
 
   const target = warriors[0];
-  target.strength = 3; // heal to full (2) + 1 bonus
+  target.strength = Math.max(3, target.strength + 1); // jamais moins qu'avant
   state.heroWaveAbilityUsed = true;
 
-  addLog(state, `Rally! Guerrier à ${getLocation(state, target.locationId).name} monte à force ${target.strength}.`);
-  return [`Rally: guerrier à la Présence monte à force ${target.strength}!`];
+  addLog(state, `Ralliement : un guerrier passe à force ${target.strength}.`);
+  return [`Ralliement : le guerrier à tes côtés passe à force ${target.strength}.`];
 }
 
 /** Auto-resolve warrior combat during waves */
@@ -2046,19 +1824,14 @@ export function resolveWarriorCombat(state: GameState): string[] {
 
     // Warrior attacks weakest demon
     const weakest = demons.reduce((a, b) => a.currentStrength <= b.currentStrength ? a : b);
-    weakest.currentStrength -= w.strength;
-    events.push(`Sharum (${w.strength}) combat ${weakest.demon.type} à ${getLocation(state, w.locationId).name}.`);
+    events.push(`${getLocation(state, w.locationId).name} : un Sharum (force ${w.strength}) affronte un ${DEMON_LABELS[weakest.demon.type]}.`);
 
-    if (weakest.currentStrength <= 0) {
-      demons.splice(demons.indexOf(weakest), 1);
-      events.push(`${weakest.demon.type} détruit par le guerrier!`);
-      onDemonKilled(state, w.locationId);
-    } else {
+    if (!heroHit(state, w.locationId, weakest, w.strength, events)) {
       // Demon counter-attacks — warrior takes 1 damage
       w.strength -= 1;
       if (w.strength <= 0) {
         warriors.splice(i, 1);
-        events.push('Guerrier Sharum tombé au combat!');
+        events.push('Un Sharum est tombé au combat.');
       }
     }
   }
@@ -2072,33 +1845,33 @@ export function resolveWarriorCombat(state: GameState): string[] {
 
 export function rojer_rehearse(state: GameState, songs: [SongType | null, SongType | null, SongType | null]): string[] {
   if (state.hero.id !== 'rojer') return ['Rojer uniquement.'];
-  if (state.hero.ap <= 0) return ['Pas assez d\'AP.'];
+  if (state.hero.ap <= 0) return ['Pas assez de PA.'];
 
   state.hero.rojer_songs = songs;
   state.hero.ap--;
 
   const songNames = songs.filter(Boolean).map(s => SONGS.find(x => x.type === s)?.name ?? s);
-  addLog(state, `Répétition: ${songNames.join(', ')}.`);
-  return [`Chansons préparées: ${songNames.join(', ')}`];
+  addLog(state, `Répétition : ${songNames.join(', ')}.`);
+  return [`Chansons préparées : ${songNames.join(', ')}.`];
 }
 
 export function rojer_symphony(state: GameState): string[] {
   if (state.hero.id !== 'rojer') return ['Rojer uniquement.'];
-  if (state.hero.ap < 2) return ['Coûte 2 AP.'];
+  if (state.hero.ap < 2) return ['Coûte 2 PA.'];
 
-  (state as any)._symphonyActive = true;
+  state.symphonyActive = true;
   state.hero.ap -= 2;
 
-  addLog(state, 'Symphony of the Damned! Toutes les chansons affectent TOUS les lieux cette nuit.', true);
-  return ['Symphony of the Damned activée!'];
+  addLog(state, 'Symphonie des damnés : les chansons touchent tous les lieux cette nuit.', true);
+  return ['Symphonie des damnés : les chansons toucheront tous les lieux.'];
 }
 
 export function rojer_minorCharm(state: GameState): string[] {
   if (state.hero.id !== 'rojer' || state.heroWaveAbilityUsed) return ['Déjà utilisé.'];
-  if (state.hero.ap <= 0) return ['Pas assez d\'AP.'];
+  if (state.hero.ap <= 0) return ['Pas assez de PA.'];
 
   // Move 1 non-locked, non-boss demon from adjacent to Presence
-  const adjacentIds = getAdjacentIds(state.presenceLocation);
+  const adjacentIds = getAliveAdjacentIds(state.presenceLocation, state);
   for (const adjId of adjacentIds) {
     const demons = state.demonsAtLocations[adjId];
     const idx = demons.findIndex(d => !d.demon.isLocked && !d.demon.isBoss);
@@ -2108,10 +1881,53 @@ export function rojer_minorCharm(state: GameState): string[] {
       state.hero.ap--;
       state.heroWaveAbilityUsed = true;
       const locName = getLocation(state, state.presenceLocation).name;
-      return [`Minor Charm: ${demon.demon.type} attiré vers ${locName}.`];
+      return [`Charme mineur : un ${DEMON_LABELS[demon.demon.type]} est attiré vers ${locName}.`];
     }
   }
   return ['Aucun démon à attirer.'];
+}
+
+/** Applique une chanson à la Présence et autour (ou partout sous l'effet de la Symphonie). */
+function playSong(state: GameState, song: SongType): string[] {
+  const events: string[] = [];
+  const targets = state.symphonyActive
+    ? state.locations.filter(l => !l.fallen).map(l => l.id)
+    : [state.presenceLocation, ...getAliveAdjacentIds(state.presenceLocation, state)];
+
+  if (song === 'the_call') {
+    let moved = 0;
+    const here = state.demonsAtLocations[state.presenceLocation];
+    for (const adjId of getAliveAdjacentIds(state.presenceLocation, state)) {
+      for (const d of state.demonsAtLocations[adjId].filter(isMovable)) {
+        if (moved >= 2) break;
+        const list = state.demonsAtLocations[adjId];
+        list.splice(list.indexOf(d), 1);
+        here.push(d);
+        moved++;
+      }
+    }
+    return moved > 0 ? [`L'Appel : ${moved} démon(s) attirés vers toi.`] : [];
+  }
+
+  for (const locId of targets) {
+    const demons = state.demonsAtLocations[locId];
+    if (!demons || demons.length === 0) continue;
+    const name = getLocation(state, locId).name;
+    if (song === 'lullaby') {
+      // La berceuse n'endort que les deux démons les plus forts du lieu
+      const asleep = [...demons].sort((a, b) => b.currentStrength - a.currentStrength).slice(0, 2);
+      for (const d of asleep) d.lullaby = true;
+      events.push(`Berceuse, ${name} : ${asleep.length} démon(s) endormis.`);
+    } else if (song === 'frenzy') {
+      for (const d of [...demons]) heroHit(state, locId, d, 1, events);
+      events.push(`Frénésie, ${name} : les démons s'entre-déchirent (-1 force).`);
+    } else if (song === 'dissipation') {
+      for (const d of demons.filter(x => x.currentStrength <= 2).slice(0, 2)) {
+        heroHit(state, locId, d, d.currentStrength, events, 'dissipé');
+      }
+    }
+  }
+  return events;
 }
 
 /** Auto-resolve songs during waves */
@@ -2121,78 +1937,14 @@ export function resolveSongs(state: GameState, waveIndex: number): string[] {
   const song = songs[waveIndex] ?? null;
   if (!song) return [];
 
-  const events: string[] = [];
-  const isSymphony = !!(state as any)._symphonyActive;
-  const targetLocations = isSymphony
-    ? state.locations.filter(l => !l.fallen).map(l => l.id)
-    : [state.presenceLocation, ...getAdjacentIds(state.presenceLocation)];
+  const events = playSong(state, song);
 
-  for (const locId of targetLocations) {
-    const demons = state.demonsAtLocations[locId];
-    if (!demons || demons.length === 0) continue;
-
-    switch (song) {
-      case 'lullaby': {
-        // Demons at location skip their attack (mark them)
-        for (const d of demons) (d as any)._lullaby = true;
-        events.push(`Lullaby à ${getLocation(state, locId).name}: ${demons.length} démon(s) endormis.`);
-        break;
-      }
-      case 'frenzy': {
-        // Demons attack each other (each deals 1 dmg to another)
-        for (let i = demons.length - 1; i >= 0; i--) {
-          demons[i].currentStrength -= 1;
-          if (demons[i].currentStrength <= 0) {
-            events.push(`${demons[i].demon.type} détruit par Frenzy à ${getLocation(state, locId).name}!`);
-            onDemonKilled(state, locId);
-            demons.splice(i, 1);
-          }
-        }
-        if (demons.length > 0) events.push(`Frenzy à ${getLocation(state, locId).name}: démons s'attaquent!`);
-        break;
-      }
-      case 'the_call': {
-        // Move up to 2 non-locked demons from adjacent to this location
-        if (locId !== state.presenceLocation) break; // only at presence
-        let moved = 0;
-        for (const adjId of getAdjacentIds(locId)) {
-          const adjDemons = state.demonsAtLocations[adjId];
-          for (let i = adjDemons.length - 1; i >= 0 && moved < 2; i--) {
-            if (!adjDemons[i].demon.isLocked && !adjDemons[i].demon.isBoss) {
-              state.demonsAtLocations[locId].push(adjDemons[i]);
-              adjDemons.splice(i, 1);
-              moved++;
-            }
-          }
-        }
-        if (moved > 0) events.push(`The Call: ${moved} démon(s) attirés à la Présence.`);
-        break;
-      }
-      case 'dissipation': {
-        // Remove up to 2 demons with str<=2
-        let removed = 0;
-        for (let i = demons.length - 1; i >= 0 && removed < 2; i--) {
-          if (demons[i].currentStrength <= 2) {
-            events.push(`Dissipation: ${demons[i].demon.type} dissipé à ${getLocation(state, locId).name}!`);
-            onDemonKilled(state, locId);
-            demons.splice(i, 1);
-            removed++;
-          }
-        }
-        break;
-      }
-    }
+  // Harmonie : trois chansons différentes renforcent la dernière vague
+  if (waveIndex === 2 && new Set(songs.filter(Boolean)).size >= 3) {
+    const loc = getLocation(state, state.presenceLocation);
+    loc.comboDefense = (loc.comboDefense ?? 0) + 2;
+    events.push('Harmonie : trois chansons différentes, +2 défense à la Présence.');
   }
-
-  // Harmony bonus: 3 different songs in wave 3 = +1 activation
-  if (waveIndex === 2) {
-    const uniqueSongs = new Set(songs.filter(Boolean));
-    if (uniqueSongs.size >= 3) {
-      state.activationsRemaining += 1;
-      events.push('Harmony! 3 chansons différentes — +1 activation bonus!');
-    }
-  }
-
   return events;
 }
 
@@ -2202,7 +1954,7 @@ export function resolveSongs(state: GameState, waveIndex: number): string[] {
 
 export function leesha_craftConsumable(state: GameState, type: Consumable['type'], fromLocationId: LocationId): string[] {
   if (state.hero.id !== 'leesha') return ['Leesha uniquement.'];
-  if (state.hero.ap <= 0) return ['Pas assez d\'AP.'];
+  if (state.hero.ap <= 0) return ['Pas assez de PA.'];
 
   const recipe = CONSUMABLE_RECIPES.find(r => r.type === type);
   if (!recipe) return ['Recette inconnue.'];
@@ -2220,8 +1972,8 @@ export function leesha_craftConsumable(state: GameState, type: Consumable['type'
   state.hero.leesha_consumables.push({ type, name: recipe.name });
   state.hero.ap--;
 
-  addLog(state, `${recipe.name} fabriqué depuis ${loc.name}.`);
-  return [`${recipe.name} créé!`];
+  addLog(state, `${loc.name} : ${recipe.name} préparé.`);
+  return [`${recipe.name} : prêt à l'emploi.`];
 }
 
 export function leesha_useConsumable(state: GameState, index: number, targetLocationId?: LocationId): string[] {
@@ -2236,40 +1988,37 @@ export function leesha_useConsumable(state: GameState, index: number, targetLoca
     case 'healing_potion': {
       if (targetLocationId) {
         const loc = getLocation(state, targetLocationId);
-        const healed = Math.min(3, loc.maxPopulation - loc.population);
-        loc.population += healed;
-        events.push(`Healing Potion: +${healed} Pop à ${loc.name}.`);
+        if (loc.fallen) return ['Lieu tombé.'];
+        const healed = healPop(loc, 3);
+        events.push(`Potion de soin, ${loc.name} : +${healed} Pop.`);
       } else {
         const healed = Math.min(3, state.hero.maxHp - state.hero.hp);
         state.hero.hp += healed;
-        events.push(`Healing Potion: +${healed} HP à ${state.hero.name}.`);
+        events.push(`Potion de soin : +${healed} PV pour ${state.hero.name}.`);
       }
       break;
     }
     case 'firespit': {
       const locId = targetLocationId ?? state.presenceLocation;
       const demons = state.demonsAtLocations[locId];
-      if (demons.length > 0) {
-        const target = demons.reduce((a, b) => a.currentStrength >= b.currentStrength ? a : b);
-        target.currentStrength -= 3;
-        events.push(`Firespit: 3 dégâts à ${target.demon.type} à ${getLocation(state, locId).name}.`);
-        if (target.currentStrength <= 0) {
-          demons.splice(demons.indexOf(target), 1);
-          events.push(`${target.demon.type} détruit!`);
-          onDemonKilled(state, locId);
-        }
-      }
+      if (demons.length === 0) return ['Aucun démon à viser ici.'];
+      const target = strongestOf(demons);
+      events.push(`Crache-feu, ${getLocation(state, locId).name} : -3 force pour un ${DEMON_LABELS[target.demon.type]}.`);
+      heroHit(state, locId, target, 3, events);
       break;
     }
     case 'forbiddance_circle': {
       const locId = targetLocationId ?? state.presenceLocation;
       const loc = getLocation(state, locId);
-      (loc as any)._forbiddance = locId === state.presenceLocation ? 2 : 1;
-      events.push(`Forbiddance Circle: ${loc.name} protégé${locId === state.presenceLocation ? ' (2 vagues)' : ''}.`);
+      loc.forbiddance = locId === state.presenceLocation ? 2 : 1;
+      events.push(`Cercle d'interdiction : ${loc.name} est protégé${locId === state.presenceLocation ? ' pour 2 vagues' : ''}.`);
       break;
     }
     case 'hora_lantern': {
-      events.push('Hora Lantern: tous les démons révélés cette vague!');
+      for (const demons of Object.values(state.demonsAtLocations)) {
+        for (const d of demons) { d.revealed = true; weaken(d, 1); }
+      }
+      events.push('Lanterne hora : tous les démons sont révélés et perdent 1 force.');
       break;
     }
   }
@@ -2280,7 +2029,7 @@ export function leesha_useConsumable(state: GameState, index: number, targetLoca
 
 export function leesha_greaterWardCircle(state: GameState): string[] {
   if (state.hero.id !== 'leesha') return ['Leesha uniquement.'];
-  if (state.hero.ap < 3) return ['Coûte 3 AP.'];
+  if (state.hero.ap < 3) return ['Coûte 3 PA.'];
 
   // Place a temporary ward at every location that has an empty slot
   for (const loc of state.locations) {
@@ -2293,14 +2042,15 @@ export function leesha_greaterWardCircle(state: GameState): string[] {
   }
 
   state.hero.ap -= 3;
-  addLog(state, 'Greater Ward Circle! Wards temporaires placés partout.', true);
-  return ['Greater Ward Circle: ward temporaire à chaque lieu!'];
+  addLog(state, 'Grand cercle de runes : une rune temporaire dans chaque lieu.', true);
+  return ['Grand cercle de runes : une rune temporaire dans chaque lieu.'];
 }
 
 export function leesha_triage(state: GameState, consumableIndex: number, targetLocationId?: LocationId): string[] {
   if (state.hero.id !== 'leesha' || state.heroWaveAbilityUsed) return ['Déjà utilisé.'];
+  const stock = (state.hero.leesha_consumables ?? []).length;
   const result = leesha_useConsumable(state, consumableIndex, targetLocationId);
-  state.heroWaveAbilityUsed = true;
+  if ((state.hero.leesha_consumables ?? []).length < stock) state.heroWaveAbilityUsed = true;
   return result;
 }
 
@@ -2311,22 +2061,22 @@ export function leesha_triage(state: GameState, consumableIndex: number, targetL
 /** Surge of Will: spend 2 HP to recover 1 AP (max 2/day) */
 export function surgeOfWill(state: GameState): string[] {
   if (state.phase !== 'day') return ['Uniquement le jour.'];
-  if (state.hero.hp <= 3) return ['Trop peu de HP (min 4).'];
-  const used = (state as any)._surgeOfWillUsed ?? 0;
-  if (used >= 2) return ['Maximum 2 Surge of Will par jour.'];
+  if (state.hero.hp <= 3) return ['Trop peu de PV (4 minimum).'];
+  const used = state.surgeOfWillUsed ?? 0;
+  if (used >= 2) return ['Deux sursauts par jour au maximum.'];
 
   state.hero.hp -= 2;
   state.hero.ap += 1;
-  (state as any)._surgeOfWillUsed = used + 1;
+  state.surgeOfWillUsed = used + 1;
 
-  addLog(state, `Surge of Will! -2 HP → +1 AP (HP: ${state.hero.hp})`, true);
-  return [`💉 Surge of Will: -2 HP, +1 AP (HP: ${state.hero.hp})`];
+  addLog(state, `Sursaut de volonté : -2 PV, +1 PA.`, true);
+  return ['Sursaut de volonté : -2 PV, +1 PA.'];
 }
 
 /** Arlen — Blood Ward: spend 3 HP to place a PERMANENT ward (no AP cost) */
 export function arlenBloodWard(state: GameState, wardType: WardType, targetLocationId: LocationId): string[] {
   if (state.hero.id !== 'arlen') return ['Arlen uniquement.'];
-  if (state.hero.hp <= 4) return ['Trop peu de HP (min 5).'];
+  if (state.hero.hp <= 4) return ['Trop peu de PV (5 minimum).'];
 
   const loc = getLocation(state, targetLocationId);
   if (loc.fallen) return ['Lieu tombé.'];
@@ -2336,14 +2086,14 @@ export function arlenBloodWard(state: GameState, wardType: WardType, targetLocat
   loc.wards[emptySlot] = { ward: wardType, isTemporary: false, durability: 4, xp: 0, enhanced: false };
   state.hero.hp -= 3;
 
-  addLog(state, `Blood Ward! ${wardType} permanent à ${loc.name} (-3 HP).`, true);
-  return [`🩸 Blood Ward: ${wardType} permanent placé à ${loc.name} (-3 HP, HP: ${state.hero.hp})`];
+  addLog(state, `Rune de sang, ${loc.name} : ${runeOf(wardType)} (-3 PV).`, true);
+  return [`Rune de sang, ${loc.name} : ${runeOf(wardType)} (-3 PV).`];
 }
 
 /** Jardir — Sacrifice Sharum: destroy a warrior, deal its str x2 damage to all demons at location */
 export function jardir_sacrifice(state: GameState, locationId: LocationId): string[] {
   if (state.hero.id !== 'jardir') return ['Jardir uniquement.'];
-  if (state.hero.hp <= 3) return ['Trop peu de HP (min 4).'];
+  if (state.hero.hp <= 3) return ['Trop peu de PV (4 minimum).'];
   const warriors = state.hero.jardir_warriors ?? [];
   const wIdx = warriors.findIndex(w => w.locationId === locationId);
   if (wIdx < 0) return ['Pas de guerrier à ce lieu.'];
@@ -2354,103 +2104,39 @@ export function jardir_sacrifice(state: GameState, locationId: LocationId): stri
   state.hero.hp -= 2;
 
   const demons = state.demonsAtLocations[locationId];
-  const events: string[] = [`🩸 Sacrifice Sharum: guerrier (force ${warrior.strength}) explose! ${dmg} dégâts à tous les démons (-2 HP)`];
+  const events: string[] = [`Sacrifice d'un Sharum : -${dmg} force pour tous les démons du lieu (-2 PV).`];
 
-  for (let i = demons.length - 1; i >= 0; i--) {
-    demons[i].currentStrength -= dmg;
-    if (demons[i].currentStrength <= 0) {
-      events.push(`${demons[i].demon.type} détruit par le sacrifice!`);
-      onDemonKilled(state, locationId);
-      demons.splice(i, 1);
-    }
-  }
+  for (const d of [...demons]) heroHit(state, locationId, d, dmg, events);
 
-  addLog(state, `Sacrifice Sharum à ${getLocation(state, locationId).name}: ${dmg} dégâts à tous! (-2 HP)`, true);
+  addLog(state, events[0], true);
   return events;
 }
 
 /** Rojer — Desperate Melody: spend 3 HP to play an extra song this wave */
 export function rojer_desperateMelody(state: GameState, songType: SongType): string[] {
   if (state.hero.id !== 'rojer') return ['Rojer uniquement.'];
-  if (state.hero.hp <= 4) return ['Trop peu de HP (min 5).'];
+  if (state.hero.hp <= 4) return ['Trop peu de PV (5 minimum).'];
   if (state.phase !== 'night' || state.waveNumber === 0) return ['Uniquement pendant une vague.'];
 
   state.hero.hp -= 3;
 
-  // Apply the song immediately at presence + adjacent
-  const isSymphony = !!(state as any)._symphonyActive;
-  const targetLocations = isSymphony
-    ? state.locations.filter(l => !l.fallen).map(l => l.id)
-    : [state.presenceLocation, ...getAdjacentIds(state.presenceLocation)];
-
-  const events: string[] = [`🩸 Desperate Melody: ${SONGS.find(s => s.type === songType)?.name ?? songType} (-3 HP)`];
-
-  for (const locId of targetLocations) {
-    const demons = state.demonsAtLocations[locId];
-    if (!demons || demons.length === 0) continue;
-    switch (songType) {
-      case 'lullaby':
-        for (const d of demons) (d as any)._lullaby = true;
-        events.push(`Lullaby à ${getLocation(state, locId).name}: ${demons.length} démon(s) endormis.`);
-        break;
-      case 'frenzy':
-        for (let i = demons.length - 1; i >= 0; i--) {
-          demons[i].currentStrength -= 1;
-          if (demons[i].currentStrength <= 0) {
-            events.push(`${demons[i].demon.type} détruit par Frenzy!`);
-            onDemonKilled(state, locId);
-            demons.splice(i, 1);
-          }
-        }
-        break;
-      case 'dissipation': {
-        let removed = 0;
-        for (let i = demons.length - 1; i >= 0 && removed < 2; i--) {
-          if (demons[i].currentStrength <= 2) {
-            events.push(`${demons[i].demon.type} dissipé!`);
-            onDemonKilled(state, locId);
-            demons.splice(i, 1);
-            removed++;
-          }
-        }
-        break;
-      }
-      case 'the_call': {
-        // Move demons to presence only
-        if (locId !== state.presenceLocation) break;
-        let moved = 0;
-        for (const adjId of getAdjacentIds(locId)) {
-          const adj = state.demonsAtLocations[adjId];
-          for (let i = adj.length - 1; i >= 0 && moved < 2; i--) {
-            if (!adj[i].demon.isLocked && !adj[i].demon.isBoss) {
-              state.demonsAtLocations[locId].push(adj[i]);
-              adj.splice(i, 1);
-              moved++;
-            }
-          }
-        }
-        if (moved > 0) events.push(`The Call: ${moved} démon(s) attirés.`);
-        break;
-      }
-    }
-  }
-
-  addLog(state, `Desperate Melody: ${songType} (-3 HP)`, true);
+  const events = [`Mélodie désespérée : ${SONGS.find(s => s.type === songType)?.name ?? songType} (-3 PV).`, ...playSong(state, songType)];
+  addLog(state, events[0], true);
   return events;
 }
 
 /** Leesha — Blood Potion: spend 4 HP to create 2 free consumables */
 export function leesha_bloodPotion(state: GameState): string[] {
   if (state.hero.id !== 'leesha') return ['Leesha uniquement.'];
-  if (state.hero.hp <= 5) return ['Trop peu de HP (min 6).'];
+  if (state.hero.hp <= 5) return ['Trop peu de PV (6 minimum).'];
 
   state.hero.hp -= 4;
   state.hero.leesha_consumables = state.hero.leesha_consumables ?? [];
-  state.hero.leesha_consumables.push({ type: 'healing_potion', name: 'Healing Potion' });
-  state.hero.leesha_consumables.push({ type: 'firespit', name: 'Firespit' });
+  state.hero.leesha_consumables.push({ type: 'healing_potion', name: 'Potion de soin' });
+  state.hero.leesha_consumables.push({ type: 'firespit', name: 'Crache-feu' });
 
-  addLog(state, 'Blood Potion! 2 consommables gratuits (-4 HP).', true);
-  return [`🩸 Blood Potion: +1 Healing Potion + 1 Firespit (-4 HP, HP: ${state.hero.hp})`];
+  addLog(state, 'Potion de sang : deux objets gratuits (-4 PV).', true);
+  return ['Potion de sang : une Potion de soin et un Crache-feu (-4 PV).'];
 }
 
 // ============================================================

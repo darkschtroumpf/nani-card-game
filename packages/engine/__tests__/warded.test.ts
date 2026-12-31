@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   createGame, craftWard, fortifyLocation, gather, startWave,
   activateWard, resolveDamage, resolveWardPassives, analyzeMesh,
@@ -410,7 +410,7 @@ describe('Warded Engine', () => {
     });
 
     it('swarming_dark surge spawns +2 demons', () => {
-      // Compare demon count with and without swarming_dark
+      vi.spyOn(Math, 'random').mockReturnValue(0.99); // mêmes tirages des deux côtés
       const s1 = quickState();
       s1.phase = 'night';
       s1.nightNumber = 1;
@@ -428,19 +428,19 @@ describe('Warded Engine', () => {
       const count2 = Object.values(s2.demonsAtLocations).flat().length;
 
       // swarming_dark should produce more demons (wind spawns 2, so count varies)
-      expect(count2).toBeGreaterThanOrEqual(count1);
+      vi.restoreAllMocks();
+      expect(count2).toBeGreaterThan(count1);
     });
 
-    it('sets activationsRemaining based on warded locations + talent bonus', () => {
+    it('sets activationsRemaining to the number of warded locations', () => {
       const s = quickState();
       s.phase = 'night';
       s.nightNumber = 1;
       s.waveNumber = 0;
-      s.talentEffects.extraActivations = 2;
       // Count warded, non-fallen locations
       const wardedCount = s.locations.filter(l => !l.fallen && l.wards.some(ws => ws.ward)).length;
       startWave(s);
-      expect(s.activationsRemaining).toBe(wardedCount + 2);
+      expect(s.activationsRemaining).toBe(wardedCount);
     });
 
     it('clears previous wave demons from living locations', () => {
@@ -521,7 +521,7 @@ describe('Warded Engine', () => {
       placeWard(loc, 0, 'stone');
       clearDemons(s);
       const events = resolveWardPassives(s);
-      expect(events.some(e => e.includes('Stone passive') && e.includes('défense'))).toBe(true);
+      expect(events.some(e => e.includes('rune de Pierre') && e.includes('défense'))).toBe(true);
     });
 
     it('wind redirects a non-locked, non-boss, non-wind demon', () => {
@@ -597,7 +597,7 @@ describe('Warded Engine', () => {
       clearDemons(s);
       addDemon(s, 'cutters_hollow', 'flame', 3);
       const events = resolveWardPassives(s);
-      expect(events.some(e => e.includes('Warding Blight'))).toBe(true);
+      expect(events.some(e => e.includes('Runes voilées'))).toBe(true);
       // Demon should not have taken fire damage
       expect(s.demonsAtLocations['cutters_hollow'][0].currentStrength).toBe(3);
     });
@@ -617,7 +617,7 @@ describe('Warded Engine', () => {
       clearDemons(s);
       addDemon(s, 'cutters_hollow', 'flame', 10);
       const events = activateWard(s, 'cutters_hollow', false);
-      expect(events.some(e => e.includes('fire activé'))).toBe(true);
+      expect(events.some(e => e.includes('rune de Feu activée'))).toBe(true);
       expect(s.activationsRemaining).toBe(2);
     });
 
@@ -652,7 +652,7 @@ describe('Warded Engine', () => {
       const loc = s.locations.find(l => l.id === 'desert_spear')!;
       loc.wards = loc.wards.map(() => ({ ward: null, isTemporary: false, durability: 0, xp: 0, enhanced: false }));
       const events = activateWard(s, 'desert_spear', false);
-      expect(events[0]).toContain('Pas de ward');
+      expect(events[0]).toContain('Pas de rune');
     });
 
     it('gains ward XP on activation', () => {
@@ -727,13 +727,13 @@ describe('Warded Engine', () => {
       s.phase = 'night';
       const loc = s.locations.find(l => l.id === 'desert_spear')!;
       loc.wards = loc.wards.map(() => ({ ward: null, isTemporary: false, durability: 0, xp: 0, enhanced: false }));
-      placeWard(loc, 0, 'stone'); // +1 defense
+      placeWard(loc, 0, 'stone'); // +2 defense
       clearDemons(s);
       addDemon(s, 'desert_spear', 'flame', 3);
       const popBefore = loc.population;
       resolveDamage(s);
-      // 3 damage - 1 defense = 2 net damage
-      expect(loc.population).toBe(popBefore - 2);
+      // 3 damage - 2 defense = 1 net damage
+      expect(loc.population).toBe(popBefore - 1);
     });
 
     it('location falls when population <= 0', () => {
@@ -768,7 +768,7 @@ describe('Warded Engine', () => {
       const s = quickState();
       s.phase = 'night';
       const loc = s.locations.find(l => l.id === 'desert_spear')!;
-      (loc as any)._bulwarkActive = true;
+      loc.bulwarkActive = true;
       clearDemons(s);
       addDemon(s, 'desert_spear', 'flame', 10);
       const popBefore = loc.population;
@@ -781,13 +781,13 @@ describe('Warded Engine', () => {
       s.phase = 'night';
       const loc = s.locations.find(l => l.id === 'desert_spear')!;
       loc.wards = loc.wards.map(() => ({ ward: null, isTemporary: false, durability: 0, xp: 0, enhanced: false }));
-      placeWard(loc, 0, 'stone'); // +1 defense, halved to 0
+      placeWard(loc, 0, 'stone'); // +2 defense, halved to 1
       clearDemons(s);
       addDemon(s, 'desert_spear', 'water', 3);
       const popBefore = loc.population;
       resolveDamage(s);
-      // defense 1 halved to 0, damage = 3 - 0 = 3
-      expect(loc.population).toBe(popBefore - 3);
+      // defense 2 halved to 1, damage = 3 - 1 = 2
+      expect(loc.population).toBe(popBefore - 2);
     });
 
     it('game over when too many locations fallen', () => {
@@ -1184,15 +1184,21 @@ describe('Warded Engine', () => {
   // 13. Talent Effects
   // ==========================================================
   describe('Talent effects', () => {
-    it('extraActivations increases activationsRemaining in startWave', () => {
+    it('presenceDefense protects the hero location only', () => {
       const s = quickState();
       s.phase = 'night';
-      s.nightNumber = 1;
-      s.waveNumber = 0;
-      s.talentEffects.extraActivations = 3;
-      const wardedCount = s.locations.filter(l => !l.fallen && l.wards.some(ws => ws.ward)).length;
-      startWave(s);
-      expect(s.activationsRemaining).toBe(wardedCount + 3);
+      s.waveNumber = 1;
+      s.presenceLocation = 'miln';
+      s.talentEffects.presenceDefense = 1;
+      clearDemons(s);
+      for (const l of s.locations) l.wards.forEach(w => { w.ward = null; });
+      addDemon(s, 'miln', 'flame', 3);
+      addDemon(s, 'lakton', 'flame', 3);
+      const pop = (id: LocationId) => s.locations.find(l => l.id === id)!.population;
+      const before = { miln: pop('miln'), lakton: pop('lakton') };
+      resolveDamage(s);
+      expect(before.miln - pop('miln')).toBe(2);
+      expect(before.lakton - pop('lakton')).toBe(3);
     });
 
     it('resourceBonus adds to gather amount', () => {
