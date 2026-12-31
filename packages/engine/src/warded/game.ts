@@ -1348,8 +1348,67 @@ function heroHit(state: GameState, locId: LocationId, d: DemonAtLocation, dmg: n
 }
 
 // ============================================================
+// Déroulé d'une vague
+// ============================================================
+
+/** Lance une vague : démons, chansons, guerriers, puis toutes les runes. */
+export function beginWave(state: GameState): string[] {
+  startWave(state);
+  const events = [
+    ...resolveSongs(state, state.waveNumber - 1),
+    ...resolveWarriorCombat(state),
+    ...resolveWardPassives(state),
+  ];
+  for (const loc of state.locations) {
+    if (!loc.fallen && loc.wards.some(ws => ws.ward) && state.activationsRemaining > 0) {
+      events.push(...activateWard(state, loc.id, true));
+    }
+  }
+  return events;
+}
+
+/** Rune de Vent : le joueur choisit quel démon envoyer chez quel voisin (1 PA). */
+export function canWindRedirect(state: GameState, from: LocationId, demonIndex: number): boolean {
+  const loc = getLocation(state, from);
+  const demon = state.demonsAtLocations[from]?.[demonIndex];
+  return !!demon && state.phase === 'night' && state.hero.ap > 0 && !loc.fallen
+    && loc.wards.some(ws => ws.ward === 'wind') && isMovable(demon) && demon.demon.type !== 'wind'
+    && getAliveAdjacentIds(from, state).length > 0;
+}
+
+export function windRedirect(state: GameState, from: LocationId, demonIndex: number, to: LocationId): string[] {
+  if (!canWindRedirect(state, from, demonIndex)) return ['Ce démon ne peut pas être détourné.'];
+  if (!getAliveAdjacentIds(from, state).includes(to)) return ['Ce lieu est trop loin.'];
+  const [demon] = state.demonsAtLocations[from].splice(demonIndex, 1);
+  demon.repelled = true;
+  state.demonsAtLocations[to].push(demon);
+  state.hero.ap--;
+  return [`Vent : ${DEMON_LABELS[demon.demon.type]} détourné vers ${getLocation(state, to).name} (-1 PA).`];
+}
+
+// ============================================================
 // Damage Resolution
 // ============================================================
+
+/** Défense réelle d'un lieu face aux démons présents : runes, combos, talents, eau et roche. */
+export function getLocationDefense(state: GameState, loc: Location): number {
+  const demons = state.demonsAtLocations[loc.id] ?? [];
+  let defense = getWardDefense(loc, state) + (loc.comboDefense ?? 0);
+  if (loc.id === state.presenceLocation) defense += state.talentEffects.presenceDefense;
+  // Les démons des eaux divisent la défense par deux, ceux de roche en ignorent 1
+  if (demons.some(d => d.demon.type === 'water')) defense = Math.floor(defense / 2);
+  if (demons.some(d => d.demon.type === 'rock')) defense = Math.max(0, defense - 1);
+  return defense;
+}
+
+/** Pertes si la vague était résolue maintenant (0 si le lieu est protégé). */
+export function getExpectedLosses(state: GameState, loc: Location): number {
+  if (loc.fallen || loc.forbiddance || loc.bulwarkActive) return 0;
+  const strength = (state.demonsAtLocations[loc.id] ?? [])
+    .filter(d => !d.lullaby && !d.frozen)
+    .reduce((sum, d) => sum + Math.max(0, d.currentStrength), 0);
+  return Math.max(0, strength - (strength > 0 ? getLocationDefense(state, loc) : 0));
+}
 
 export function resolveDamage(state: GameState): string[] {
   const events: string[] = [];
@@ -1361,8 +1420,6 @@ export function resolveDamage(state: GameState): string[] {
     const demons = state.demonsAtLocations[locId];
     if (demons.length === 0) continue;
 
-    // Calculate defense (mesh-aware)
-    let defense = getWardDefense(loc, state);
     // Forbiddance Circle (Leesha consumable)
     if (loc.forbiddance) {
       events.push(`${loc.name} : protégé par le Cercle d'interdiction.`);
@@ -1384,20 +1441,8 @@ export function resolveDamage(state: GameState): string[] {
       loc.comboDefense = 0;
       continue;
     }
-    if (loc.comboDefense) {
-      defense += loc.comboDefense;
-      loc.comboDefense = 0;
-    }
-
-    if (locId === state.presenceLocation) defense += state.talentEffects.presenceDefense;
-
-    // Water demons halve defense
-    const hasWater = demons.some(d => d.demon.type === 'water');
-    if (hasWater) defense = Math.floor(defense / 2);
-
-    // Rock demons ignore 1 defense
-    const hasRock = demons.some(d => d.demon.type === 'rock');
-    if (hasRock && defense > 0) defense = Math.max(0, defense - 1);
+    const defense = getLocationDefense(state, loc);
+    loc.comboDefense = 0;
 
     // Total demon strength (skip lullaby'd)
     const totalStr = demons.filter(d => !d.lullaby && !d.frozen).reduce((sum, d) => sum + Math.max(0, d.currentStrength), 0);

@@ -1,357 +1,193 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ImageBackground, Image, BackHandler } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { warded, wardedFonts } from '../theme-warded';
-import { useAudio } from '../hooks/useAudio';
-import DialogueOverlay from '../components/warded/DialogueOverlay';
+import type { CampaignSaveState, ChapterDefinition } from '../../engine/src/warded/campaign-types';
+import type { HeroId } from '../../engine/src/warded/types';
 import { CHAPTERS } from '../../engine/src/warded/campaign-data';
-import { createNewSave, getTotalStars, getSpentStars, migrateSave, isChapterUnlocked } from '../../engine/src/warded/campaign-engine';
-import { TALENTS } from '../../engine/src/warded/constants';
-import type { ChapterDefinition, CampaignSaveState } from '../../engine/src/warded/campaign-types';
-import type { HeroId, TalentDefinition } from '../../engine/src/warded/types';
+import { getSpentStars, getTotalStars, heroLevel, isChapterUnlocked } from '../../engine/src/warded/campaign-engine';
+import { CHAPTER_WARD_AVAILABILITY, TALENTS } from '../../engine/src/warded/constants';
+import { WARD_LABELS } from '../../engine/src/warded/labels';
+import { HERO_IMAGES, MAP_THESA } from '../assets';
+import { useAudio } from '../hooks/useAudio';
+import { HERO_INFO } from '../lib/heroes';
+import { loadCampaign, loadRun, saveCampaign } from '../lib/storage';
+import DialogueOverlay from '../components/warded/DialogueOverlay';
+import { Body, Btn, Confirm, IconBtn, Modal } from '../components/warded/ui';
 
-const BG_NIGHT = require('../assets/images/bg_night.png');
-const MAP_THESA = require('../assets/images/map_thesa.png');
+const ACTS: [number, string][] = [
+  [1, 'Acte I : Origines'], [2, 'Acte II : Croissance'], [3, 'Acte III : Tournants'],
+  [4, 'Acte IV : La quête'], [5, 'Acte V : Transformation'], [6, 'Acte VI : Convergence'], [0, 'Final'],
+];
+const HERO_ORDER: HeroId[] = ['arlen_young', 'leesha_young', 'jardir_young', 'rojer_young', 'arlen', 'leesha', 'jardir', 'rojer'];
 
-const HERO_IMAGES: Record<string, any> = {
-  arlen: require('../assets/images/hero_arlen.png'),
-  arlen_young: require('../assets/images/hero_arlen_young.png'),
-  jardir: require('../assets/images/hero_jardir.png'),
-  jardir_young: require('../assets/images/hero_jardir_young.png'),
-  rojer: require('../assets/images/hero_rojer.png'),
-  rojer_young: require('../assets/images/hero_rojer_young.png'),
-  leesha: require('../assets/images/hero_leesha.png'),
-  leesha_young: require('../assets/images/hero_leesha_young.png'),
-};
-
-// Map heroId to display portrait based on chapter act
-// Young heroes use young portraits in early acts, adult portraits later
-const HERO_DISPLAY_PORTRAIT: Record<string, string> = {
-  arlen_young: 'arlen_young',
-  leesha_young: 'leesha_young',
-  jardir_young: 'jardir_young',
-  rojer_young: 'rojer_young',
-};
-
-const CHARACTER_INFO: Record<string, { name: string; color: string }> = {
-  arlen_young: { name: 'Arlen Bales', color: '#FFD740' },
-  arlen: { name: 'Arlen — Le Messager', color: '#FFD740' },
-  leesha_young: { name: 'Leesha Paper', color: '#69F0AE' },
-  leesha: { name: 'Leesha — Herboriste', color: '#69F0AE' },
-  jardir_young: { name: 'Ahmann Jardir', color: '#FF5252' },
-  rojer_young: { name: 'Rojer Inn', color: '#7C4DFF' },
-};
-
-// Group chapters by character (chapter IDs)
-const CHARACTER_CHAPTERS: Record<string, number[]> = {
-  arlen_young: [1, 5, 9, 11, 12],
-  leesha_young: [2, 6, 10],
-  jardir_young: [3, 7],
-  rojer_young: [4, 8],
-};
-
-const SAVE_KEY = '@warded_campaign_save';
-
-type Phase = 'loading' | 'character_select' | 'intro';
+const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 export default function CampaignScreen() {
   const router = useRouter();
-  const [phase, setPhase] = useState<Phase>('loading');
+  const { playMusic } = useAudio();
   const [save, setSave] = useState<CampaignSaveState | null>(null);
-  const [showTalents, setShowTalents] = useState(false);
-  const [currentChapter, setCurrentChapter] = useState<ChapterDefinition | null>(null);
-  const [selectedChapter, setSelectedChapter] = useState<ChapterDefinition | null>(null);
-  const audio = useAudio();
+  const [hasRun, setHasRun] = useState(false);
+  const [selected, setSelected] = useState<ChapterDefinition | null>(null);
+  const [confirm, setConfirm] = useState<ChapterDefinition | null>(null);
+  const [intro, setIntro] = useState<ChapterDefinition | null>(null);
+  const [talents, setTalents] = useState(false);
 
-  // Start music immediately
-  useEffect(() => { audio.playMusic('menu'); }, []);
-
-  useEffect(() => { loadSave(); }, []);
-
-  // Block Android back button (only allow explicit back via UI)
   useEffect(() => {
-    const handler = BackHandler.addEventListener('hardwareBackPress', () => true);
+    void loadCampaign().then(setSave);
+    void loadRun().then(run => setHasRun(!!run));
+  }, []);
+  useEffect(() => { playMusic(intro ? 'vn_dramatic' : 'menu'); }, [intro, playMusic]);
+
+  const back = useCallback(() => {
+    if (talents) setTalents(false);
+    else if (confirm) setConfirm(null);
+    else if (selected) setSelected(null);
+    else if (intro) setIntro(null);
+    else router.replace('/');
+  }, [talents, confirm, selected, intro, router]);
+  useEffect(() => {
+    const handler = BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; });
     return () => handler.remove();
-  }, []);
+  }, [back]);
 
-  const loadSave = async () => {
-    try {
-      const raw = await AsyncStorage.getItem(SAVE_KEY);
-      const parsed = raw ? migrateSave(JSON.parse(raw)) : createNewSave();
-      setSave(parsed);
-    } catch {
-      setSave(createNewSave());
-    }
-    setPhase('character_select');
-  };
-
-  const audioRef = useRef(audio);
-  audioRef.current = audio;
-
-  const startChapter = useCallback((chapter: ChapterDefinition) => {
-    setCurrentChapter(chapter);
-    setPhase('intro');
-    // Fire-and-forget — don't block UI on audio
-    setTimeout(() => audioRef.current.playMusic('vn_dramatic'), 50);
-  }, []);
-
-  const handleIntroComplete = useCallback(() => {
-    if (!currentChapter) return;
-    router.replace(`/warded?chapter=${currentChapter.id}`);
-  }, [currentChapter, router]);
-
-  if (phase === 'loading') {
+  if (!save) return <SafeAreaView style={styles.screen}><Text style={styles.loading}>Chargement...</Text></SafeAreaView>;
+  if (intro) {
     return (
-      <SafeAreaView style={styles.container}>
-        <Text style={styles.loadingText}>Chargement...</Text>
-      </SafeAreaView>
+      <View style={styles.screen}>
+        <DialogueOverlay nodes={intro.introDialogue} onComplete={() => router.replace(`/warded?chapter=${intro.id}`)} />
+      </View>
     );
   }
 
-  if (phase === 'intro' && currentChapter) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <ImageBackground source={BG_NIGHT} style={StyleSheet.absoluteFillObject} imageStyle={{ opacity: 0.15 }}>
-          <View style={styles.bgOverlay} />
-        </ImageBackground>
-        <DialogueOverlay
-          nodes={currentChapter.introDialogue}
-          onChoice={() => {}}
-          onComplete={handleIntroComplete}
-        />
-      </SafeAreaView>
-    );
-  }
-
-  // Find next chapter to play
-  const nextChapter = CHAPTERS.find(c => save && !save.completedChapters.includes(c.id) && isChapterUnlocked(c, save, CHAPTERS));
-
-  const ACT_NAMES: Record<number, string> = {
-    1: 'Acte I — Origines', 2: 'Acte II — Croissance', 3: 'Acte III — Tournants',
-    4: 'Acte IV — La Quête', 5: 'Acte V — Transformation', 6: 'Acte VI — Convergence', 0: 'Final',
+  const launch = (chapter: ChapterDefinition) => {
+    setSelected(null);
+    if (hasRun) setConfirm(chapter);
+    else setIntro(chapter);
   };
+  const next = CHAPTERS.find(c => !save.completedChapters.includes(c.id) && isChapterUnlocked(c, save, CHAPTERS));
+  const available = getTotalStars(save) - getSpentStars(save);
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Parchment map background */}
-      <Image source={MAP_THESA} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
-      <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.35)' }} />
-
-      {/* Top bar */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8 }}>
-        <TouchableOpacity onPress={() => router.replace('/')}>
-          <Text style={{ color: warded.text, fontSize: wardedFonts.md }}>← Retour</Text>
-        </TouchableOpacity>
-        <Text style={{ color: warded.accent, fontSize: wardedFonts.lg, fontWeight: 'bold', letterSpacing: 2 }}>CAMPAGNE</Text>
-        <TouchableOpacity onPress={async () => {
-          const fresh = createNewSave();
-          setSave(fresh);
-          await AsyncStorage.setItem(SAVE_KEY, JSON.stringify(fresh));
-        }}>
-          <Text style={{ color: warded.textDim, fontSize: wardedFonts.sm }}>Recommencer</Text>
-        </TouchableOpacity>
+    <SafeAreaView style={styles.screen}>
+      <Image source={MAP_THESA} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', opacity: 0.25 }]} resizeMode="cover" />
+      <View style={styles.top}>
+        <TouchableOpacity accessibilityRole="button" onPress={back} style={styles.back}><Text style={styles.backText}>← Menu</Text></TouchableOpacity>
+        <Btn label={`★ ${available} Talents`} color={warded.wardMind} onPress={() => setTalents(true)} />
       </View>
-
-      {/* Chapter list overlay — scrollable */}
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 120, paddingTop: 8 }}>
-        {[1, 2, 3, 4, 5, 6, 0].map(actNum => {
-          const actChapters = CHAPTERS.filter(c => c.act === actNum);
-          if (actChapters.length === 0) return null;
-          const actCompleted = actChapters.every(c => save?.completedChapters.includes(c.id));
-          const actProgress = actChapters.filter(c => save?.completedChapters.includes(c.id)).length;
-
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text accessibilityRole="header" style={styles.title}>Campagne</Text>
+        <Text style={styles.dim}>{save.completedChapters.length} chapitres sur {CHAPTERS.length} · {getTotalStars(save)} étoiles sur {CHAPTERS.length * 3}</Text>
+        {ACTS.map(([act, name]) => {
+          const chapters = CHAPTERS.filter(c => c.act === act);
+          const done = chapters.filter(c => save.completedChapters.includes(c.id)).length;
           return (
-            <View key={`act-${actNum}`} style={{ marginBottom: 8 }}>
-              <Text style={{ color: actCompleted ? warded.success : warded.accent, fontSize: wardedFonts.sm, fontWeight: 'bold', letterSpacing: 1, marginBottom: 4 }}>
-                {ACT_NAMES[actNum]} {actCompleted ? '✓' : `(${actProgress}/${actChapters.length})`}
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {actChapters.map(chapter => {
-                  const isCompleted = save?.completedChapters.includes(chapter.id);
-                  const unlocked = save ? isChapterUnlocked(chapter, save, CHAPTERS) : chapter.act === 1;
-                  const isNext = nextChapter?.id === chapter.id;
-                  const info = CHARACTER_INFO[chapter.heroId] ?? { name: chapter.heroId, color: warded.accent };
-                  const stars = save?.chapterStars?.[chapter.id] ?? 0;
-                  return (
-                    <TouchableOpacity
-                      key={chapter.id}
-                      disabled={!unlocked}
-                      onPress={() => setSelectedChapter(chapter)}
-                      style={{
-                        width: '48%', backgroundColor: 'rgba(10,10,20,0.85)', borderRadius: 10, padding: 8,
-                        borderWidth: isNext ? 2 : 1,
-                        borderColor: isNext ? warded.accent : isCompleted ? info.color + '60' : unlocked ? warded.border : 'rgba(50,50,60,0.4)',
-                        opacity: unlocked ? 1 : 0.4,
-                      }}
-                    >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Image source={HERO_IMAGES[HERO_DISPLAY_PORTRAIT[chapter.heroId] ?? chapter.heroId]} style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: info.color }} />
-                        <Text style={{ color: info.color, fontSize: wardedFonts.xs, fontWeight: 'bold', flex: 1 }} numberOfLines={1}>{chapter.title}</Text>
-                      </View>
-                      <Text style={{ color: warded.textDim, fontSize: 9, marginTop: 2 }} numberOfLines={1}>{chapter.subtitle}</Text>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 3 }}>
-                        {isCompleted ? <Text style={{ fontSize: 10 }}>{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</Text> : null}
-                        {isNext && <Text style={{ color: warded.accent, fontSize: 9, fontWeight: 'bold' }}>SUIVANT</Text>}
-                        {!unlocked && <Text style={{ fontSize: 10 }}>🔒</Text>}
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+            <View key={act} style={{ gap: 8 }}>
+              <Text accessibilityRole="header" style={[styles.act, done === chapters.length && { color: warded.success }]}>{name} <Text style={styles.dim}>{done}/{chapters.length}</Text></Text>
+              {chapters.map(chapter => {
+                const unlocked = isChapterUnlocked(chapter, save, CHAPTERS);
+                const completed = save.completedChapters.includes(chapter.id);
+                const info = HERO_INFO[chapter.heroId];
+                return (
+                  <TouchableOpacity key={chapter.id} accessibilityRole="button" disabled={!unlocked}
+                    accessibilityLabel={`Chapitre ${chapter.id}, ${chapter.title}. ${completed ? `Terminé, ${save.chapterStars[chapter.id] ?? 1} étoiles` : unlocked ? 'À jouer' : 'Verrouillé'}`}
+                    onPress={() => setSelected(chapter)}
+                    style={[styles.chapter, next?.id === chapter.id && { borderColor: warded.accent, borderWidth: 2 }, !unlocked && { opacity: 0.5 }]}>
+                    <Image source={HERO_IMAGES[chapter.heroId]} style={[styles.portrait, { borderColor: info.color }]} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.chapterTitle, { color: info.color }]}>{chapter.id}. {chapter.title}</Text>
+                      <Text style={styles.dim} numberOfLines={2}>{chapter.subtitle}</Text>
+                    </View>
+                    <Text style={styles.stars}>{completed ? stars(save.chapterStars[chapter.id] ?? 1) : unlocked ? '▶' : '🔒'}</Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           );
         })}
       </ScrollView>
-
-      {/* Continue button — fixed at bottom */}
-      {nextChapter && !selectedChapter && (
-        <View style={{ position: 'absolute', bottom: 20, left: 16, right: 16 }}>
-          <TouchableOpacity
-            style={{ backgroundColor: 'rgba(10,10,20,0.9)', borderWidth: 2, borderColor: warded.accent, borderRadius: 14, paddingVertical: 14, alignItems: 'center' }}
-            onPress={() => startChapter(nextChapter)}
-          >
-            <Text style={{ color: warded.accent, fontSize: wardedFonts.lg, fontWeight: 'bold' }}>▶ Continuer — {nextChapter.title}</Text>
-            <Text style={{ color: warded.textDim, fontSize: wardedFonts.xs }}>{nextChapter.subtitle}</Text>
-          </TouchableOpacity>
+      {next && (
+        <View style={styles.footer}>
+          <Btn filled label={save.completedChapters.length ? `Continuer : chapitre ${next.id}` : 'Commencer l\'histoire'} sub={next.title} onPress={() => setSelected(next)} />
         </View>
       )}
 
-      {/* Chapter detail overlay */}
-      {selectedChapter && (() => {
-        const isCompleted = save?.completedChapters.includes(selectedChapter.id);
-        const unlocked = save ? isChapterUnlocked(selectedChapter, save, CHAPTERS) : selectedChapter.act === 1;
-        const info = CHARACTER_INFO[selectedChapter.heroId] ?? { name: selectedChapter.heroId, color: warded.accent };
-        const stars = save?.chapterStars?.[selectedChapter.id] ?? 0;
-        return (
-          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(10,10,20,0.95)', borderTopLeftRadius: 20, borderTopRightRadius: 20, borderTopWidth: 2, borderTopColor: info.color + '60', padding: 20 }}>
-            <TouchableOpacity onPress={() => setSelectedChapter(null)} style={{ position: 'absolute', top: 12, right: 16 }}>
-              <Text style={{ color: warded.textDim, fontSize: 18 }}>✕</Text>
-            </TouchableOpacity>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-              <Image source={HERO_IMAGES[HERO_DISPLAY_PORTRAIT[selectedChapter.heroId] ?? selectedChapter.heroId]} style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: info.color }} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: info.color, fontSize: wardedFonts.lg, fontWeight: 'bold' }}>{selectedChapter.title}</Text>
-                <Text style={{ color: warded.textDim, fontSize: wardedFonts.sm }}>{selectedChapter.subtitle}</Text>
-              </View>
-            </View>
-            {isCompleted && <Text style={{ fontSize: 20, marginBottom: 8 }}>{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</Text>}
-            <Text style={{ color: warded.textDim, fontSize: wardedFonts.xs, marginBottom: 12 }}>
-              {selectedChapter.nightCount} nuits — {(selectedChapter.availableWards ?? []).join(', ') || 'pierre, vent'}
-            </Text>
-            <TouchableOpacity
-              disabled={!unlocked}
-              style={{ backgroundColor: unlocked ? info.color + '20' : 'transparent', borderWidth: 1, borderColor: unlocked ? info.color : warded.textDark, borderRadius: 12, paddingVertical: 12, alignItems: 'center', opacity: unlocked ? 1 : 0.4 }}
-              onPress={() => { setSelectedChapter(null); startChapter(selectedChapter); }}
-            >
-              <Text style={{ color: unlocked ? info.color : warded.textDark, fontSize: wardedFonts.md, fontWeight: 'bold' }}>
-                {isCompleted ? '🔄 Rejouer' : unlocked ? '▶ Lancer' : '🔒 Verrouillé'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        );
-      })()}
-
-        {/* Talent button moved out of scroll — see floating button below */}
-
-      {/* Floating talent button (top-right, below header) */}
-      {save && getTotalStars(save) > 0 && !showTalents && (
-        <TouchableOpacity
-          style={{ position: 'absolute', top: 56, right: 12, backgroundColor: 'rgba(10,10,20,0.9)', borderWidth: 2, borderColor: '#9b30ff', borderRadius: 24, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}
-          onPress={() => setShowTalents(true)}
-        >
-          <Text style={{ fontSize: 16 }}>🌟</Text>
-          <Text style={{ color: '#9b30ff', fontSize: wardedFonts.sm, fontWeight: 'bold' }}>★ {getTotalStars(save) - getSpentStars(save)}</Text>
-        </TouchableOpacity>
+      {selected && (
+        <Modal onBackdrop={() => setSelected(null)}>
+          <Image source={HERO_IMAGES[selected.heroId]} style={styles.bigPortrait} />
+          <Text accessibilityRole="header" style={[styles.modalTitle, { color: HERO_INFO[selected.heroId].color }]}>{selected.title}</Text>
+          <Body center>{selected.subtitle}</Body>
+          <Body center color={warded.textDim}>
+            {HERO_INFO[selected.heroId].name}, niveau {heroLevel(save, selected.heroId)} · {selected.nightCount} nuits{'\n'}
+            Runes : {(selected.availableWards ?? CHAPTER_WARD_AVAILABILITY[selected.id]).map(w => WARD_LABELS[w]).join(', ')}
+          </Body>
+          {save.completedChapters.includes(selected.id) && <Text style={[styles.stars, { fontSize: 26, textAlign: 'center' }]}>{stars(save.chapterStars[selected.id] ?? 1)}</Text>}
+          <Btn filled label={save.completedChapters.includes(selected.id) ? 'Rejouer' : 'Jouer'} color={HERO_INFO[selected.heroId].color} onPress={() => launch(selected)} />
+          <Btn label="Fermer" color={warded.text} onPress={() => setSelected(null)} />
+        </Modal>
       )}
+      {confirm && (
+        <Confirm title="Abandonner la partie en cours ?" text="Tu as une partie sauvegardée. Lancer ce chapitre prendra sa place." action="Lancer le chapitre"
+          onCancel={() => setConfirm(null)} onConfirm={() => { setHasRun(false); setIntro(confirm); setConfirm(null); }} />
+      )}
+      {talents && <Talents save={save} available={available} onClose={() => setTalents(false)} onBuy={updated => { setSave(updated); void saveCampaign(updated); }} />}
+    </SafeAreaView>
+  );
+}
 
-      {/* Talent overlay (full screen) */}
-      {showTalents && save && (() => {
-        const totalStars = getTotalStars(save);
-        const spentStars = getSpentStars(save);
-        const available = totalStars - spentStars;
-        return (
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.92)', zIndex: 100 }}>
-            <SafeAreaView style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#9b30ff60' }}>
-                <Text style={{ color: '#9b30ff', fontSize: wardedFonts.xl, fontWeight: 'bold', letterSpacing: 2 }}>🌟 TALENTS</Text>
-                <TouchableOpacity onPress={() => setShowTalents(false)}>
-                  <Text style={{ color: warded.text, fontSize: 22 }}>✕</Text>
-                </TouchableOpacity>
-              </View>
-              <Text style={{ color: warded.textDim, fontSize: wardedFonts.sm, textAlign: 'center', paddingVertical: 8 }}>
-                ★ {available} étoiles disponibles ({totalStars} total)
-              </Text>
-              <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}>
-                {['arlen_young', 'leesha_young', 'jardir_young', 'rojer_young'].map((heroKey: string) => {
-                  const info = CHARACTER_INFO[heroKey];
-                  const heroTalents = TALENTS.filter(t => t.heroId === heroKey);
-                  if (heroTalents.length === 0) return null;
-                  return (
-                    <View key={`talent-${heroKey}`} style={{ marginTop: 12, padding: 10, backgroundColor: 'rgba(20,20,30,0.8)', borderRadius: 10, borderWidth: 1, borderColor: info.color + '40' }}>
-                      <Text style={{ color: info.color, fontSize: wardedFonts.md, fontWeight: 'bold', marginBottom: 6 }}>{info.name}</Text>
-                      {heroTalents.map(talent => {
-                        const isUnlocked = save.unlockedTalents?.includes(talent.id);
-                        const canAfford = available >= talent.cost;
-                        const prevTierUnlocked = talent.tier === 1 || heroTalents.some(t => t.tier === talent.tier - 1 && save.unlockedTalents?.includes(t.id));
-                        return (
-                          <TouchableOpacity
-                            key={talent.id}
-                            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, opacity: isUnlocked ? 1 : prevTierUnlocked && canAfford ? 1 : 0.4 }}
-                            disabled={isUnlocked || !canAfford || !prevTierUnlocked}
-                            onPress={async () => {
-                              const updated = { ...save, unlockedTalents: [...(save.unlockedTalents ?? []), talent.id] };
-                              setSave(updated);
-                              await AsyncStorage.setItem(SAVE_KEY, JSON.stringify(updated));
-                            }}
-                          >
-                            <Text style={{ color: isUnlocked ? '#4CAF50' : warded.textDim, fontSize: wardedFonts.xs, width: 24 }}>
-                              {isUnlocked ? '✓' : `T${talent.tier}`}
-                            </Text>
-                            <View style={{ flex: 1 }}>
-                              <Text style={{ color: isUnlocked ? warded.text : warded.textDim, fontSize: wardedFonts.sm, fontWeight: '600' }}>{talent.name}</Text>
-                              <Text style={{ color: warded.textDim, fontSize: wardedFonts.xs }}>{talent.description}</Text>
-                            </View>
-                            {!isUnlocked && <Text style={{ color: warded.textDim, fontSize: wardedFonts.xs }}>★{talent.cost}</Text>}
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  );
-                })}
-              </ScrollView>
-            </SafeAreaView>
-          </View>
-        );
-      })()}
+function Talents({ save, available, onClose, onBuy }: { save: CampaignSaveState; available: number; onClose: () => void; onBuy: (save: CampaignSaveState) => void }) {
+  const owned = new Set(save.unlockedTalents);
+  return (
+    <SafeAreaView style={styles.talents} accessibilityViewIsModal>
+      <View style={styles.top}>
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={styles.title}>Talents</Text>
+          <Text style={styles.dim}>★ {available} à dépenser. Gagne des étoiles en terminant les chapitres.</Text>
+        </View>
+        <IconBtn icon="✕" label="Fermer les talents" onPress={onClose} />
+      </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        {HERO_ORDER.map(hero => {
+          const list = TALENTS.filter(t => t.heroId === hero);
+          if (list.length === 0) return null;
+          return (
+            <View key={hero} style={{ gap: 8 }}>
+              <Text style={[styles.act, { color: HERO_INFO[hero].color }]}>{HERO_INFO[hero].name}</Text>
+              {list.map(t => {
+                const has = owned.has(t.id);
+                const previous = t.tier === 1 || list.some(x => x.tier === t.tier - 1 && owned.has(x.id));
+                return (
+                  <Btn key={t.id} align="left" label={`${has ? '✓ ' : ''}${t.name}${has ? '' : `  ★ ${t.cost}`}`}
+                    sub={has || previous ? t.description : `${t.description}. Demande d'abord le talent précédent.`}
+                    color={has ? warded.success : HERO_INFO[hero].color} disabled={!has && (!previous || available < t.cost)}
+                    onPress={() => { if (!has) onBuy({ ...save, unlockedTalents: [...save.unlockedTalents, t.id] }); }} />
+                );
+              })}
+            </View>
+          );
+        })}
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a14' },
-  bgOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
-  loadingText: { color: warded.text, fontSize: wardedFonts.xl, textAlign: 'center', marginTop: 100 },
-  selectContainer: { paddingHorizontal: 20, paddingTop: 40, paddingBottom: 40, gap: 14, alignItems: 'center' },
-  title: {
-    color: warded.accent, fontSize: 28, fontWeight: 'bold', letterSpacing: 4,
-    textShadowColor: warded.accent, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 12,
-  },
-  sub: { color: warded.textDim, fontSize: wardedFonts.md, marginBottom: 8 },
-  card: {
-    width: '100%', backgroundColor: warded.bgCard, borderRadius: 14, padding: 14,
-    borderWidth: 1,
-  },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  cardAvatar: { width: 56, height: 56, borderRadius: 28, borderWidth: 2 },
-  cardName: { fontSize: wardedFonts.lg, fontWeight: 'bold' },
-  cardSub: { color: warded.textDim, fontSize: wardedFonts.xs, marginTop: 1 },
-  chapterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: warded.border, marginTop: 6 },
-  chapterNum: { color: warded.accent, fontSize: wardedFonts.xs, fontWeight: 'bold', width: 30 },
-  chapterAvatar: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, marginRight: 8 },
-  cardChapter: { color: warded.text, fontSize: wardedFonts.sm, fontWeight: '600' },
-  check: { color: warded.success, fontSize: 24 },
-  backBtn: { marginTop: 16, paddingVertical: 10 },
-  backText: { color: warded.textDim, fontSize: wardedFonts.md },
+  screen: { flex: 1, backgroundColor: warded.bg },
+  loading: { color: warded.text, fontSize: wardedFonts.lg, textAlign: 'center', marginTop: 120 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 16, paddingTop: 8, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  back: { minHeight: 44, justifyContent: 'center', paddingRight: 20 },
+  backText: { color: warded.text, fontSize: wardedFonts.md },
+  content: { padding: 16, gap: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  title: { color: warded.accent, fontSize: wardedFonts.xxl, fontWeight: 'bold' },
+  dim: { color: warded.textDim, fontSize: wardedFonts.sm, fontWeight: 'normal' },
+  act: { color: warded.accent, fontSize: wardedFonts.lg, fontWeight: 'bold' },
+  chapter: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(20,20,32,0.93)', borderWidth: 1, borderColor: warded.border, borderRadius: 14, padding: 10, minHeight: 64 },
+  portrait: { width: 46, height: 46, borderRadius: 23, borderWidth: 2 },
+  chapterTitle: { fontSize: wardedFonts.md, fontWeight: 'bold' },
+  stars: { color: warded.accent, fontSize: wardedFonts.md },
+  footer: { padding: 12, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  bigPortrait: { width: 110, height: 110, borderRadius: 55, alignSelf: 'center' },
+  modalTitle: { fontSize: wardedFonts.xl, fontWeight: 'bold', textAlign: 'center' },
+  talents: { ...StyleSheet.absoluteFillObject, zIndex: 90, backgroundColor: warded.bg },
 });

@@ -290,3 +290,31 @@ describe('Libellés', () => {
     }
   });
 });
+
+describe('Déroulé d\'une vague', () => {
+  it('annonce exactement les pertes subies', () => {
+    for (let i = 0; i < 60; i++) {
+      const s = createCampaignGame(chapter(1 + (i % 25)));
+      G.startNight(s);
+      G.beginWave(s);
+      const before = s.locations.map(l => ({ id: l.id, pop: l.population, losses: G.getExpectedLosses(s, l), fallen: l.fallen }));
+      G.resolveDamage(s);
+      // Un lieu qui tombe déverse ses démons ailleurs : on ne compare que les vagues sans chute
+      if (before.some(b => !b.fallen && s.locations.find(l => l.id === b.id)!.fallen)) continue;
+      for (const b of before) expect(b.pop - s.locations.find(l => l.id === b.id)!.population).toBe(b.losses);
+    }
+  });
+
+  it('le détour par le Vent coûte 1 PA, une seule fois par démon, vers un voisin', () => {
+    const s = arena();
+    s.hero.ap = 2;
+    addDemon(s, 'miln');
+    const to = s.adjacency.miln[0];
+    expect(G.canWindRedirect(s, 'miln', 0)).toBe(false); // pas de rune de Vent
+    setWards(s, 'miln', ['wind']);
+    setWards(s, to, ['wind']);
+    G.windRedirect(s, 'miln', 0, to);
+    expect([s.demonsAtLocations.miln.length, s.demonsAtLocations[to].length, s.hero.ap]).toEqual([0, 1, 1]);
+    expect(G.canWindRedirect(s, to, 0)).toBe(false);
+  });
+});

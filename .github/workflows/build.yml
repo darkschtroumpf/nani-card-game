@@ -16,8 +16,12 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - run: npm install
-      - run: npm -w packages/engine test
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Vérifie que l'application se compile
+        working-directory: packages/app
+        run: npx expo export --platform web --output-dir /tmp/web
 
   build-android:
     name: Build Android APK

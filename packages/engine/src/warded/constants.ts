@@ -292,7 +292,7 @@ export const HEROES: {
   waveAbility: string;
 }[] = [
   {
-    id: 'arlen_young', name: 'Arlen (jeune)', title: 'Le garçon de Ruisseau de Tibbet',
+    id: 'arlen_young', name: 'Arlen', title: 'Le garçon de Ruisseau de Tibbet',
     ap: 4, hp: 6,
     passive: 'Témérité: Arlen est jeune et faible, mais courageux. Il peut attirer les démons pour protéger les autres.',
     signatureName: 'Leurre',
@@ -310,7 +310,7 @@ export const HEROES: {
     waveAbility: 'Poing runé : retire au démon le plus fort autant de force que tu as de Charges, sans les consommer.',
   },
   {
-    id: 'jardir_young', name: 'Jardir (nie\'Sharum)', title: 'Recrue du Labyrinthe',
+    id: 'jardir_young', name: 'Jardir', title: 'Recrue du Labyrinthe',
     ap: 5, hp: 6,
     passive: 'Entraînement: Jardir est un jeune guerrier du Labyrinthe. Il sait se battre à la lance mais n\'a pas encore de troupes.',
     signatureName: 'Coup de Lance',
@@ -328,7 +328,7 @@ export const HEROES: {
     waveAbility: 'Ralliement : un guerrier à tes côtés remonte au moins à 3 force.',
   },
   {
-    id: 'rojer_young', name: 'Rojer (apprenti)', title: 'Apprenti Jongleur',
+    id: 'rojer_young', name: 'Rojer', title: 'Apprenti Jongleur',
     ap: 4, hp: 6,
     passive: 'Instinct musical: Rojer découvre que sa musique affecte les démons. Un pouvoir encore incontrôlé.',
     signatureName: 'Mélodie Instinctive',
@@ -346,7 +346,7 @@ export const HEROES: {
     waveAbility: 'Charme mineur : attire vers toi 1 démon d\'un lieu voisin.',
   },
   {
-    id: 'leesha_young', name: 'Leesha (apprentie)', title: 'Apprentie Herboriste',
+    id: 'leesha_young', name: 'Leesha', title: 'Apprentie Herboriste',
     ap: 4, hp: 7,
     passive: 'Apprentie de Bruna: Leesha apprend les bases des herbes et des runes. Elle peut soigner, mais pas encore préparer de potions.',
     signatureName: 'Cataplasme',

@@ -15,7 +15,7 @@ export const DEMON_LABELS: Record<DemonType, string> = {
 };
 
 export const RESOURCE_LABELS: Record<ResourceType, string> = {
-  wood: 'Bois', ink: 'Encre', food: 'Nourriture',
+  wood: 'Bois', ink: 'Encre', food: 'Vivres',
 };
 
 export const TERRAIN_LABELS: Record<TerrainType, string> = {

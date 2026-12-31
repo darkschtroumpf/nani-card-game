@@ -2,14 +2,9 @@ import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { warded, wardedFonts, wardColor, linkColor, meshGlowColor, WARD_SYMBOLS } from '../../theme-warded';
 import type { Location, WardType, MeshAnalysis, WardCombo } from '../../../engine/src/warded/types';
 import { MESH_TIERS, WARD_LINK_PROFILES } from '../../../engine/src/warded/constants';
+import { WARD_LABELS } from '../../../engine/src/warded/labels';
+import { WARD_IMAGES, WARD_IMAGES_ENHANCED } from '../../assets';
 
-const WARD_IMAGES: Record<string, any> = {
-  fire: require('../../assets/images/ward_fire.png'),
-  stone: require('../../assets/images/ward_stone.png'),
-  wind: require('../../assets/images/ward_wind.png'),
-  light: require('../../assets/images/ward_light.png'),
-  bone: require('../../assets/images/ward_bone.png'),
-};
 
 interface Props {
   location: Location;
@@ -55,27 +50,30 @@ export default function WardChain({ location, mesh, combos, selectedSlot, onSlot
                     isSelected ? styles.glyphSelected : {},
                   ]}
                   onPress={() => onSlotPress(i)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={ws.ward ? `Rune ${WARD_LABELS[ws.ward]}, durabilité ${ws.durability} sur 4` : `Emplacement ${i + 1} vide`}
                   activeOpacity={0.7}
                 >
                   {ws.ward ? (
                     <>
-                      <Image source={WARD_IMAGES[ws.ward]} style={styles.glyphImage} />
+                      <Image source={(ws.enhanced && WARD_IMAGES_ENHANCED[ws.ward]) || WARD_IMAGES[ws.ward]} style={styles.glyphImage} />
                       {/* Link nubs — visual indicators of connection capacity */}
                       <View style={styles.nubRow}>
                         <LinkNubs count={WARD_LINK_PROFILES[ws.ward].leftLinks} side="left" ward={ws.ward} />
                         <LinkNubs count={WARD_LINK_PROFILES[ws.ward].rightLinks} side="right" ward={ws.ward} />
                       </View>
                       <Text style={[styles.glyphLabel, { color: wardColor(ws.ward) }]}>
-                        {ws.ward.toUpperCase()}
+                        {WARD_LABELS[ws.ward]}
                       </Text>
                       {/* Status badges */}
-                      {ws.isTemporary && <Text style={styles.badge}>TEMP</Text>}
+                      {ws.isTemporary && <Text style={styles.badge}>1 nuit</Text>}
                       {ws.enhanced && <Text style={[styles.badge, { color: warded.accent }]}>★</Text>}
                       {!ws.isTemporary && ws.ward && ws.durability < 4 && (
                         <Text style={[styles.badge, {
                           color: ws.durability <= 1 ? warded.danger : warded.warning,
                         }]}>
-                          {'●'.repeat(ws.durability)}{'○'.repeat(3 - ws.durability)}
+                          {'●'.repeat(ws.durability)}{'○'.repeat(4 - ws.durability)}
                         </Text>
                       )}
                     </>
@@ -90,14 +88,14 @@ export default function WardChain({ location, mesh, combos, selectedSlot, onSlot
       </View>
 
       {/* Mesh strength indicator */}
-      <View style={styles.meshRow}>
+      {location.wards.some(w => w.ward) && <View style={styles.meshRow}>
         <Text style={[styles.meshLabel, {
           color: mesh.tier === 'fragile' ? warded.danger
             : mesh.tier === 'fortified' ? warded.accent
             : mesh.tier === 'reinforced' ? warded.success
             : warded.textDim,
         }]}>
-          Maillage: {mesh.meshStrength} — {tierInfo?.label ?? 'Normal'}
+          Maillage {mesh.meshStrength} : {tierInfo?.label ?? 'Normal'}
         </Text>
         <View style={styles.meshBar}>
           <View style={[styles.meshFill, {
@@ -109,12 +107,12 @@ export default function WardChain({ location, mesh, combos, selectedSlot, onSlot
           }]} />
         </View>
         <Text style={{ color: warded.textDim, fontSize: wardedFonts.xs, marginTop: 1 }}>
-          {mesh.tier === 'fragile' ? '⚠ Fragile: wards se dégradent vite !'
-            : mesh.tier === 'reinforced' ? '✓ Renforcé: durabilité préservée'
-            : mesh.tier === 'fortified' ? '★ Fortifié: bonus défense + dégâts'
-            : 'Intervertis les runes pour améliorer les liens'}
+          {mesh.tier === 'fragile' ? 'Les runes perdent 2 de durabilité à l\'aube.'
+            : mesh.tier === 'reinforced' ? 'Les runes ne s\'usent plus à l\'aube.'
+            : mesh.tier === 'fortified' ? 'Plus d\'usure, et un bonus de défense et de dégâts.'
+            : 'Les runes perdent 1 de durabilité à l\'aube. Change leur ordre pour mieux les lier.'}
         </Text>
-      </View>
+      </View>}
 
       {/* Active combos */}
       {combos.length > 0 && (
@@ -211,7 +209,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   glyphLabel: {
-    fontSize: 8,
+    fontSize: 11,
     fontWeight: 'bold',
     letterSpacing: 1,
   },
@@ -221,7 +219,7 @@ const styles = StyleSheet.create({
   },
   badge: {
     color: warded.warning,
-    fontSize: 7,
+    fontSize: 10,
     fontWeight: 'bold',
   },
   nubRow: {

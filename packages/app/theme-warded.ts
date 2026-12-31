@@ -11,37 +11,37 @@ export const warded = {
 
   // Text
   text: '#e8e0d4',
-  textDim: '#9b8f7f',
-  textDark: '#5a4e3e',
+  textDim: '#b3a694',
+  textDark: '#8a7d6b',
 
   // Wards
   wardFire: '#ff6b2b',
-  wardStone: '#8b7355',
+  wardStone: '#b59a78',
   wardWind: '#5ec4d4',
   wardLight: '#ffd740',
   wardBone: '#d4c4a8',
   wardFrost: '#88ccee',
   wardImpact: '#cc8844',
   wardMind: '#bb66ff',
-  wardUnsight: '#667788',
+  wardUnsight: '#93a5b8',
 
   // Demons
   demonFlame: '#ff4444',
-  demonWood: '#4a8c3f',
+  demonWood: '#6ab55c',
   demonWind: '#7ecfcf',
-  demonWater: '#3a7bd5',
-  demonRock: '#6b5b4b',
-  demonMind: '#9b30ff',
+  demonWater: '#5b9bf0',
+  demonRock: '#a08a74',
+  demonMind: '#b76bff',
 
   // Resources
-  wood: '#8b6914',
-  ink: '#4a6fa5',
-  food: '#6aaa3a',
+  wood: '#cf9f45',
+  ink: '#7ba6e0',
+  food: '#84c455',
 
   // Status
-  danger: '#dc3545',
+  danger: '#f25764',
   warning: '#ff9800',
-  success: '#4caf50',
+  success: '#62c466',
   accent: '#ffd740',
 
   // Phase — richer backgrounds
@@ -77,9 +77,9 @@ export const warded = {
 } as const;
 
 export const wardedFonts = {
-  xs: 10,
-  sm: 12,
-  md: 14,
+  xs: 12,
+  sm: 13,
+  md: 15,
   lg: 17,
   xl: 22,
   xxl: 28,

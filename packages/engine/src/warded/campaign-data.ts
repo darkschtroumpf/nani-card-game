@@ -14,7 +14,7 @@ export const CHAPTER_1: ChapterDefinition = {
   heroId: 'arlen_young',
   nightCount: 3,
   startingNightNumber: 1,
-  demonsPerWave: 3,
+  demonsPerWave: 2,
   demonStrength: -1,
   startingPresence: 'cutters_hollow',
   hiddenLocations: ['lakton', 'desert_spear'] as any,
@@ -336,7 +336,7 @@ export const CHAPTER_LEESHA: ChapterDefinition = {
           {
             id: 'make_poultices',
             label: "Préparer des cataplasmes de soin",
-            hint: "+2 Nourriture partout (les cataplasmes soutiennent la population)",
+            hint: "+2 Vivres partout (les cataplasmes soutiennent la population)",
             effects: [
               { type: 'add_resources', locationId: 'cutters_hollow', resource: 'food', amount: 2 },
               { type: 'add_resources', locationId: 'lakton', resource: 'food', amount: 2 },
@@ -402,7 +402,7 @@ export const CHAPTER_LEESHA: ChapterDefinition = {
           {
             id: 'care_for_bruna',
             label: "Rester soigner Bruna",
-            hint: "+4 PV, +2 Nourriture partout",
+            hint: "+4 PV, +2 Vivres partout",
             effects: [
               { type: 'hero_hp_change', delta: 4 },
               { type: 'add_resources', locationId: 'cutters_hollow', resource: 'food', amount: 2 },
